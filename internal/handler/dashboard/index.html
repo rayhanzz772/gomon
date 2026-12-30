@@ -1,449 +1,1523 @@
 <!doctype html>
 <html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gomon Dashboard</title>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fff;--fg:#111;--mut:#6b6b6b;--line:#e3e3e3;--soft:#f5f5f5;--ok:#0a7d2c;--warn:#b45309;--bad:#d92d20;--accent:#0047ff;--accent-fg:#fff;--ok-bg:#e6f4ea;--warn-bg:#fef3c7;--bad-bg:#fdecea;--accent-bg:#e8eeff;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101012;--fg:#f5f5f5;--mut:#a3a3a3;--line:#2a2a2e;--soft:#1a1a1d;--ok:#4ade80;--warn:#facc15;--bad:#f87171;--accent:#4d6bff;--accent-fg:#fff;--ok-bg:#22c55e26;--warn-bg:#eab30826;--bad-bg:#ef444426;--accent-bg:#4d6bff2e;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#101012;--fg:#f5f5f5;--mut:#a3a3a3;--line:#2a2a2e;--soft:#1a1a1d;--ok:#4ade80;--warn:#facc15;--bad:#f87171;--accent:#4d6bff;--accent-fg:#fff;--ok-bg:#22c55e26;--warn-bg:#eab30826;--bad-bg:#ef444426;--accent-bg:#4d6bff2e;color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:400 14px/1.5 "Instrument Sans",system-ui,sans-serif}
-h1,h2,p{margin:0}h1{font-size:20px;font-weight:700;letter-spacing:-.02em}h2{font-size:15px;font-weight:700;letter-spacing:-.01em}
-.mut{color:var(--mut)}
-button,input{font:inherit;color:inherit;height:38px;border:1px solid var(--line);border-radius:2px;background:var(--bg);padding:0 12px}
-button{font-weight:600;cursor:pointer}button:hover{background:var(--soft)}button:disabled{opacity:.5;cursor:wait}
-.pri,.pri:hover{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-svg{display:block}
-.topbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
-.brand{display:flex;gap:10px;align-items:center}
-.mark{background:var(--accent);color:var(--accent-fg);border-radius:2px;padding:6px}.mark svg{width:18px;height:18px}
-.brand small{display:block;font-size:11px;line-height:1.2}
-.pageswitch{display:flex;border:1px solid var(--line);border-radius:2px;overflow:hidden}
-.pageswitch button{border:0;border-radius:0;background:var(--bg)}
-.pageswitch button.active{background:var(--accent);color:var(--accent-fg)}
-body[data-page="metrics"] .monitor-only{display:none}
-.mbody{padding:16px 20px}
-.big{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
-.meter{height:8px;background:var(--soft);border:1px solid var(--line);margin:10px 0}
-.meter i{display:block;height:100%;background:var(--accent)}
-.meter i.warn{background:var(--warn)}.meter i.bad{background:var(--bad)}
-.mrow{display:flex;justify-content:space-between;gap:12px;padding:10px 20px;border-bottom:1px solid var(--line)}
-.mbody .mrow{padding:8px 0;border-bottom:0}
-.mrow>span:last-child{text-align:right;overflow-wrap:anywhere}
-.mrow small{display:block;color:var(--mut)}
-.mcore{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:10px;align-items:center;padding:6px 0}
-.mcore .meter{margin:0}.mcore span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.mlist .mrow:last-child{border-bottom:0}
-.search{flex:1;min-width:180px;max-width:520px;margin:auto;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:2px;padding:0 12px;background:var(--bg)}
-.search svg{width:16px;height:16px;color:var(--mut);flex:none}
-.search input{flex:1;min-width:0;border:0;background:transparent;padding:0}
-.search input:focus{outline:none}
-.search:focus-within{outline:2px solid var(--accent);outline-offset:1px}
-.iconbtn{position:relative;display:flex;align-items:center;padding:0 10px}
-.iconbtn svg{width:18px;height:18px}
-.bellbadge{position:absolute;top:-5px;right:-5px;background:var(--bad);color:#fff;font-size:10px;font-weight:700;min-width:16px;height:16px;border-radius:2px;display:flex;align-items:center;justify-content:center;padding:0 4px}
-.layout{display:grid;grid-template-columns:340px minmax(0,1fr)}
-.left{border-right:1px solid var(--line);min-width:0}
-.right{min-width:0}
-.right>section{border-bottom:1px solid var(--line)}
-.right>section:last-child{border-bottom:0}
-.block{padding:20px;border-bottom:1px solid var(--line)}
-.block>h2,.bar h2{margin-bottom:4px}
-.left .block{border-bottom:0}
-.statsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.statcell{padding:16px 20px;border-left:1px solid var(--line)}
-.statcell:first-child{border-left:0}
-.statcell b{display:block;font-size:26px;font-weight:700;letter-spacing:-.02em}
-.meta{padding:10px 20px;border-top:1px solid var(--line);font-size:12px}
-.c-ok{color:var(--ok)}.c-bad{color:var(--bad)}.c-warn{color:var(--warn)}.c-accent{color:var(--accent)}
-form{display:flex;flex-direction:column;gap:12px}
-form label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:13px}
-form input{width:100%}
-form button{width:100%}
-.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
-.linkbtn{border:0;background:none;color:var(--accent);height:auto;padding:4px}
-.svcrow{display:flex;align-items:center;gap:12px;padding:13px 20px;border-bottom:1px solid var(--line)}
-.svcrow.sel{background:var(--accent-bg);border-left:3px solid var(--accent);padding-left:17px}
-.svc{flex:1;min-width:0;display:flex;gap:12px;align-items:center;background:none;border:0;height:auto;padding:0;text-align:left;font-weight:600}
-.svc:hover{background:none}
-.svc .nm{display:block;overflow-wrap:anywhere}
-.svc small{display:block;color:var(--mut);font-weight:400;overflow-wrap:anywhere}
-.svc small.sslwarn{color:var(--bad);font-weight:600}
-.svcicon svg{width:20px;height:20px;flex:none}
-.st-up{color:var(--ok)}.st-down{color:var(--bad)}.st-unknown{color:var(--warn)}
-.rel{white-space:nowrap;font-size:13px}
-.ext{color:var(--mut);display:flex}.ext:hover{color:var(--accent)}.ext svg{width:15px;height:15px}
-.actbtn{border:0;background:none;height:auto;padding:4px;color:var(--mut);display:flex}.actbtn:hover{background:none;color:var(--fg)}.actbtn.del:hover{color:var(--bad)}.actbtn svg{width:15px;height:15px}
-.badge{font-size:11px;font-weight:600;border-radius:2px;padding:2px 8px;text-align:center;vertical-align:2px;border:1px solid currentColor;display:inline-flex;align-items:center;gap:6px}
-.Up,.up{color:var(--ok);background:var(--ok-bg)}.Down,.down{color:var(--bad);background:var(--bad-bg)}.unknown{color:var(--mut);background:var(--soft)}
-.dot{display:inline-block;width:7px;height:7px;border-radius:99px;background:currentColor;flex:none}
-.dot.pulse{animation:pulse 1.2s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.dot.pulse{animation:none}}
-.hist{padding:16px 20px 20px}
-.histrow{margin-bottom:18px}
-.histlabel{display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px}
-.strip{display:flex;gap:2px;height:44px}
-.strip .bar1{flex:1;min-width:0;position:relative;background:var(--ok)}
-.strip .bar1.nodata{background:var(--line)}
-.strip .downseg{position:absolute;left:0;right:0;bottom:0;background:var(--bad)}
-.strip.lat{align-items:flex-end;height:72px}
-.strip.lat .bar1{background:var(--accent);align-self:flex-end}
-.strip.lat .bar1.nodata{background:var(--line);height:3px}
-.histlabels{display:flex;justify-content:space-between;font-size:12px}
-li{display:flex;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
-li.open{border-left:3px solid var(--bad);padding-left:17px}
-li.done{border-left:3px solid var(--ok);padding-left:17px}
-li .body{flex:1;min-width:0}
-li .body b{display:block}
-li .body .mut{overflow-wrap:anywhere}
-ul{list-style:none;margin:0;padding:0}
-[hidden]{display:none}
-.err{color:var(--bad)}
-#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:50;max-width:min(360px,calc(100vw - 32px))}
-.toast{display:flex;gap:10px;align-items:flex-start;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:2px;padding:12px 14px;height:auto}
-.toast.success{border-left-color:var(--ok)}.toast.error{border-left-color:var(--bad)}
-.toast span{flex:1}
-.toast button{height:auto;padding:0 4px;border:0;background:none}
-@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.left{border-right:0;border-bottom:1px solid var(--line)}}
-@media(max-width:640px){.rel{display:none}.topbar{padding:12px}}
-</style>
-</head>
-<body>
-<header class="topbar">
-<div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><div><h1>Gomon</h1><small class="mut">Always Watching</small></div></div>
-<div class="search monitor-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg><input id="q" placeholder="Search monitors…" aria-label="Search monitors"></div>
-<div class="pageswitch" role="group" aria-label="Pindah halaman"><button id="nav-monitor" class="active" aria-pressed="true">Monitor</button><button id="nav-metrics" aria-pressed="false">GoMetrics</button></div>
-<button id="bell" class="iconbtn monitor-only" aria-label="Incident terbuka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="bell-badge" class="bellbadge" hidden></span></button>
-<button id="theme">Mode gelap</button>
-<button id="check" class="pri monitor-only">Check now</button>
-</header>
-<main class="layout" id="page-monitor">
-<div class="left">
-<section class="block">
-<h2 id="form-title">Tambah Monitor</h2>
-<p class="mut" style="margin-bottom:16px">Maksimal 50 monitor.</p>
-<form id="form">
-<label>Nama<input id="name" placeholder="Website Saya" aria-label="Nama" required maxlength="100"></label>
-<label>URL<input id="url" type="url" placeholder="https://domainkamu.com/health" aria-label="URL" required></label>
-<label>Interval (detik, opsional)<input id="interval" type="number" min="10" placeholder="60" aria-label="Interval (detik, opsional)"></label>
-<button class="pri" id="form-submit">Tambah Monitor</button>
-<button type="button" id="form-cancel" hidden>Batal</button>
-</form>
-<p id="form-msg" role="status" style="margin-top:10px"></p>
-</section>
-</div>
-<div class="right">
-<section>
-<div class="bar"><h2>Ringkasan</h2></div>
-<div id="stats" class="statsgrid"></div>
-<div class="meta mut"><span id="updated">memuat…</span> · <span id="countdown">Auto-refresh 30d</span></div>
-</section>
-<section id="watchers">
-<div class="bar"><h2>Active Watchers</h2><span class="mut" id="watch-count"></span></div>
-<div id="list"></div>
-</section>
-<section>
-<div class="bar"><div><h2 id="ct">Latency</h2><p class="mut">Response time per monitor (ms).</p><p class="mut" id="detail"></p></div></div>
-<div class="hist">
-<div class="histrow"><div class="histlabel"><span>Uptime</span><span id="hist-uptime">–</span></div><div id="upstrip" class="strip" role="img" aria-label="Uptime 7 hari terakhir per jam"></div></div>
-<div class="histrow"><div class="histlabel"><span>Response time</span><span id="hist-avg">–</span></div><div id="latstrip" class="strip lat" role="img" aria-label="Rata-rata response time per jam, 7 hari terakhir"></div></div>
-<div class="histlabels mut"><span>7 hari lalu</span><span>Today</span></div>
-<p class="mut" id="hist-msg"></p>
-</div>
-</section>
-<section id="alerts">
-<div class="bar"><h2>Recent Alerts</h2><button id="viewall" class="linkbtn">View All</button></div>
-<ul id="log"></ul>
-</section>
-</div>
-</main>
-<main class="layout" id="page-metrics" hidden>
-<div class="left">
-<section class="block">
-<h2>System</h2>
-<div id="m-system"></div>
-</section>
-</div>
-<div class="right">
-<section>
-<div class="bar"><h2>CPU</h2><span class="mut" id="m-cpu-sub"></span></div>
-<div id="m-cpu" class="mbody"></div>
-</section>
-<section>
-<div class="bar"><h2>Memory</h2><span class="mut" id="m-mem-sub"></span></div>
-<div id="m-mem" class="mbody"></div>
-</section>
-<section>
-<div class="bar"><h2>Disk</h2><span class="mut" id="m-disk-sub"></span></div>
-<div id="m-disk" class="mlist"></div>
-</section>
-<section>
-<div class="bar"><h2>Network</h2><span class="mut" id="m-net-sub"></span></div>
-<div id="m-net" class="mlist"></div>
-</section>
-<div class="meta mut"><span id="m-updated">memuat…</span> · Auto-refresh 5d</div>
-</div>
-</main>
-<div id="toasts" aria-live="polite"></div>
-<script>
-const $=id=>document.getElementById(id);
-const esc=t=>String(t??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const fmtDate=iso=>iso?new Date(iso).toLocaleString('id-ID'):'–';
-const fmtPct=v=>v==null?'–':v.toFixed(2);
-const fmtRel=iso=>{if(!iso)return'–';const s=Math.floor((Date.now()-new Date(iso))/1000);if(s<0)return'–';if(s<60)return'baru saja';const m=Math.floor(s/60);if(m<60)return m+' mnt lalu';const h=Math.floor(m/60);if(h<24)return h+' jam lalu';return Math.floor(h/24)+' hri lalu'};
-const sslWarn=m=>{if(!m.ssl_expires_at)return'';const d=Math.ceil((new Date(m.ssl_expires_at)-Date.now())/864e5);return d<0?'SSL kedaluwarsa':'SSL berakhir '+d+' hari lagi'};
-const sslBad=m=>!!m.ssl_expires_at&&Math.ceil((new Date(m.ssl_expires_at)-Date.now())/864e5)<=30;
-const badgeClass=s=>s==='up'?'Up':s==='down'?'Down':'unknown';
-const svg=inner=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
-const ICON={
-  check:svg('<circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 15.5 9.5"/>'),
-  x:svg('<circle cx="12" cy="12" r="9"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/>'),
-  help:svg('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.4 2.4 0 1 1 3.3 2.2c-.6.3-.9.7-.9 1.6"/><line x1="12" y1="17" x2="12.01" y2="17"/>'),
-  ext:svg('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>'),
-  pencil:svg('<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>'),
-  trash:svg('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>')
-};
-const statusIcon=s=>s=='up'?`<span class="svcicon st-up">${ICON.check}</span>`:s=='down'?`<span class="svcicon st-down">${ICON.x}</span>`:`<span class="svcicon st-unknown">${ICON.help}</span>`;
-let monitors=[],sel=0,countdown=30,showAll=false,editingId=null;
-let histId=null,histSeq=0,histData=null,histAt=0;
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Gomon Dashboard</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        --bg: #fff;
+        --fg: #111;
+        --mut: #6b6b6b;
+        --line: #e3e3e3;
+        --soft: #f5f5f5;
+        --ok: #0a7d2c;
+        --warn: #b45309;
+        --bad: #d92d20;
+        --accent: #0047ff;
+        --accent-fg: #fff;
+        --ok-bg: #e6f4ea;
+        --warn-bg: #fef3c7;
+        --bad-bg: #fdecea;
+        --accent-bg: #e8eeff;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #101012;
+          --fg: #f5f5f5;
+          --mut: #a3a3a3;
+          --line: #2a2a2e;
+          --soft: #1a1a1d;
+          --ok: #4ade80;
+          --warn: #facc15;
+          --bad: #f87171;
+          --accent: #4d6bff;
+          --accent-fg: #fff;
+          --ok-bg: #22c55e26;
+          --warn-bg: #eab30826;
+          --bad-bg: #ef444426;
+          --accent-bg: #4d6bff2e;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #101012;
+        --fg: #f5f5f5;
+        --mut: #a3a3a3;
+        --line: #2a2a2e;
+        --soft: #1a1a1d;
+        --ok: #4ade80;
+        --warn: #facc15;
+        --bad: #f87171;
+        --accent: #4d6bff;
+        --accent-fg: #fff;
+        --ok-bg: #22c55e26;
+        --warn-bg: #eab30826;
+        --bad-bg: #ef444426;
+        --accent-bg: #4d6bff2e;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          400 14px/1.5 "Instrument Sans",
+          system-ui,
+          sans-serif;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .mut {
+        color: var(--mut);
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+        height: 38px;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        background: var(--bg);
+        padding: 0 12px;
+      }
+      button {
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover {
+        background: var(--soft);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      .pri,
+      .pri:hover {
+        background: var(--accent);
+        color: var(--accent-fg);
+        border-color: var(--accent);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      svg {
+        display: block;
+      }
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        padding: 12px 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .mark {
+        background: var(--accent);
+        color: var(--accent-fg);
+        border-radius: 2px;
+        padding: 6px;
+      }
+      .mark svg {
+        width: 18px;
+        height: 18px;
+      }
+      .brand small {
+        display: block;
+        font-size: 11px;
+        line-height: 1.2;
+      }
+      .pageswitch {
+        display: flex;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .pageswitch button {
+        border: 0;
+        border-radius: 0;
+        background: var(--bg);
+      }
+      .pageswitch button.active {
+        background: var(--accent);
+        color: var(--accent-fg);
+      }
+      .metrics-page {
+        padding-bottom: 12px;
+      }
+      .mgrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding: 12px;
+      }
+      .mcard {
+        border: 1px solid var(--line);
+        min-width: 0;
+      }
+      .mfull {
+        grid-column: 1/-1;
+      }
+      .metrics-page .bar {
+        padding: 10px 14px;
+      }
+      .sysgrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      }
+      .kvcell {
+        padding: 8px 14px;
+        border-top: 1px solid var(--line);
+        border-right: 1px solid var(--line);
+        min-width: 0;
+      }
+      .kvcell span {
+        display: block;
+        font-size: 11px;
+      }
+      .kvcell b {
+        display: block;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .mbody {
+        padding: 10px 14px;
+      }
+      .big {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+      .meter {
+        height: 6px;
+        background: var(--soft);
+        border: 1px solid var(--line);
+        margin: 8px 0;
+      }
+      .meter i {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+      }
+      .meter i.warn {
+        background: var(--warn);
+      }
+      .meter i.bad {
+        background: var(--bad);
+      }
+      .cores {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 4px 14px;
+        margin-top: 6px;
+      }
+      .mcore {
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr) 52px;
+        gap: 8px;
+        align-items: center;
+        font-size: 12px;
+      }
+      .mcore .meter {
+        margin: 0;
+      }
+      .mcore span:last-child {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .mrow {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      .mrow > span:last-child {
+        text-align: right;
+        overflow-wrap: anywhere;
+      }
+      .mrow small {
+        display: block;
+        color: var(--mut);
+        font-size: 11px;
+      }
+      .mrow .meter {
+        margin: 4px 0 0;
+      }
+      .mbody .kvcell {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 5px 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+      }
+      .mbody .kvcell span {
+        font-size: 13px;
+      }
+      .mbody .kvcell b {
+        font-weight: 600;
+        text-align: right;
+      }
+      .dcols {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .dcols > div {
+        border-right: 1px solid var(--line);
+        min-width: 0;
+      }
+      .dcols > div:last-child {
+        border-right: 0;
+      }
+      .dhead {
+        padding: 7px 14px;
+        font-size: 11px;
+        font-weight: 600;
+        border-bottom: 1px solid var(--line);
+      }
+      .netgrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      }
+      .netgrid .mrow {
+        border-right: 1px solid var(--line);
+      }
+      .munavail {
+        padding: 10px 14px;
+      }
+      @media (max-width: 760px) {
+        .mgrid,
+        .dcols {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .dcols > div {
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+        .netgrid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .search {
+        flex: 1;
+        min-width: 180px;
+        max-width: 520px;
+        margin: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        padding: 0 12px;
+        background: var(--bg);
+      }
+      .search svg {
+        width: 16px;
+        height: 16px;
+        color: var(--mut);
+        flex: none;
+      }
+      .search input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        padding: 0;
+      }
+      .search input:focus {
+        outline: none;
+      }
+      .search:focus-within {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      .iconbtn {
+        position: relative;
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+      }
+      .iconbtn svg {
+        width: 18px;
+        height: 18px;
+      }
+      .bellbadge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: var(--bad);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        min-width: 16px;
+        height: 16px;
+        border-radius: 2px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 4px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 340px minmax(0, 1fr);
+      }
+      .left {
+        border-right: 1px solid var(--line);
+        min-width: 0;
+      }
+      .right {
+        min-width: 0;
+      }
+      .right > section {
+        border-bottom: 1px solid var(--line);
+      }
+      .right > section:last-child {
+        border-bottom: 0;
+      }
+      .block {
+        padding: 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .block > h2,
+      .bar h2 {
+        margin-bottom: 4px;
+      }
+      .left .block {
+        border-bottom: 0;
+      }
+      .statsgrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      }
+      .statcell {
+        padding: 16px 20px;
+        border-left: 1px solid var(--line);
+      }
+      .statcell:first-child {
+        border-left: 0;
+      }
+      .statcell b {
+        display: block;
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .meta {
+        padding: 10px 20px;
+        border-top: 1px solid var(--line);
+        font-size: 12px;
+      }
+      .c-ok {
+        color: var(--ok);
+      }
+      .c-bad {
+        color: var(--bad);
+      }
+      .c-warn {
+        color: var(--warn);
+      }
+      .c-accent {
+        color: var(--accent);
+      }
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      form label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      form input {
+        width: 100%;
+      }
+      form button {
+        width: 100%;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .linkbtn {
+        border: 0;
+        background: none;
+        color: var(--accent);
+        height: auto;
+        padding: 4px;
+      }
+      .svcrow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .svcrow.sel {
+        background: var(--accent-bg);
+        border-left: 3px solid var(--accent);
+        padding-left: 17px;
+      }
+      .svc {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        background: none;
+        border: 0;
+        height: auto;
+        padding: 0;
+        text-align: left;
+        font-weight: 600;
+      }
+      .svc:hover {
+        background: none;
+      }
+      .svc .nm {
+        display: block;
+        overflow-wrap: anywhere;
+      }
+      .svc small {
+        display: block;
+        color: var(--mut);
+        font-weight: 400;
+        overflow-wrap: anywhere;
+      }
+      .svc small.sslwarn {
+        color: var(--bad);
+        font-weight: 600;
+      }
+      .svcicon svg {
+        width: 20px;
+        height: 20px;
+        flex: none;
+      }
+      .st-up {
+        color: var(--ok);
+      }
+      .st-down {
+        color: var(--bad);
+      }
+      .st-unknown {
+        color: var(--warn);
+      }
+      .rel {
+        white-space: nowrap;
+        font-size: 13px;
+      }
+      .ext {
+        color: var(--mut);
+        display: flex;
+      }
+      .ext:hover {
+        color: var(--accent);
+      }
+      .ext svg {
+        width: 15px;
+        height: 15px;
+      }
+      .actbtn {
+        border: 0;
+        background: none;
+        height: auto;
+        padding: 4px;
+        color: var(--mut);
+        display: flex;
+      }
+      .actbtn:hover {
+        background: none;
+        color: var(--fg);
+      }
+      .actbtn.del:hover {
+        color: var(--bad);
+      }
+      .actbtn svg {
+        width: 15px;
+        height: 15px;
+      }
+      .badge {
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 2px;
+        padding: 2px 8px;
+        text-align: center;
+        vertical-align: 2px;
+        border: 1px solid currentColor;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .Up,
+      .up {
+        color: var(--ok);
+        background: var(--ok-bg);
+      }
+      .Down,
+      .down {
+        color: var(--bad);
+        background: var(--bad-bg);
+      }
+      .unknown {
+        color: var(--mut);
+        background: var(--soft);
+      }
+      .dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 99px;
+        background: currentColor;
+        flex: none;
+      }
+      .dot.pulse {
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.25;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dot.pulse {
+          animation: none;
+        }
+      }
+      .hist {
+        padding: 16px 20px 20px;
+      }
+      .histrow {
+        margin-bottom: 18px;
+      }
+      .histlabel {
+        display: flex;
+        justify-content: space-between;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      .strip {
+        display: flex;
+        gap: 2px;
+        height: 44px;
+      }
+      .strip .bar1 {
+        flex: 1;
+        min-width: 0;
+        position: relative;
+        background: var(--ok);
+      }
+      .strip .bar1.nodata {
+        background: var(--line);
+      }
+      .strip .downseg {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: var(--bad);
+      }
+      .strip.lat {
+        align-items: flex-end;
+        height: 72px;
+      }
+      .strip.lat .bar1 {
+        background: var(--accent);
+        align-self: flex-end;
+      }
+      .strip.lat .bar1.nodata {
+        background: var(--line);
+        height: 3px;
+      }
+      .histlabels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+      }
+      li {
+        display: flex;
+        gap: 12px;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      li.open {
+        border-left: 3px solid var(--bad);
+        padding-left: 17px;
+      }
+      li.done {
+        border-left: 3px solid var(--ok);
+        padding-left: 17px;
+      }
+      li .body {
+        flex: 1;
+        min-width: 0;
+      }
+      li .body b {
+        display: block;
+      }
+      li .body .mut {
+        overflow-wrap: anywhere;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      [hidden] {
+        display: none;
+      }
+      .err {
+        color: var(--bad);
+      }
+      #toasts {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        z-index: 50;
+        max-width: min(360px, calc(100vw - 32px));
+      }
+      .toast {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        background: var(--bg);
+        color: var(--fg);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--accent);
+        border-radius: 2px;
+        padding: 12px 14px;
+        height: auto;
+      }
+      .toast.success {
+        border-left-color: var(--ok);
+      }
+      .toast.error {
+        border-left-color: var(--bad);
+      }
+      .toast span {
+        flex: 1;
+      }
+      .toast button {
+        height: auto;
+        padding: 0 4px;
+        border: 0;
+        background: none;
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .left {
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+      }
+      @media (max-width: 640px) {
+        .rel {
+          display: none;
+        }
+        .topbar {
+          padding: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg
+        ></span>
+        <div>
+          <h1>Gomon</h1>
+          <small class="mut">Always Watching</small>
+        </div>
+      </div>
+      <div class="search monitor-only">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.5" y2="16.5" /></svg
+        ><input
+          id="q"
+          placeholder="Search monitors…"
+          aria-label="Search monitors"
+        />
+      </div>
+      <div class="pageswitch" role="group" aria-label="Pindah halaman">
+        <button id="nav-monitor" class="active" aria-pressed="true">
+          Monitor</button
+        ><button id="nav-metrics" aria-pressed="false">GoMetrics</button>
+      </div>
+      <button
+        id="bell"
+        class="iconbtn monitor-only"
+        aria-label="Incident terbuka"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg
+        ><span id="bell-badge" class="bellbadge" hidden></span>
+      </button>
+      <button id="theme">Mode gelap</button>
+    </header>
+    <main class="layout" id="page-monitor">
+      <div class="left">
+        <section class="block">
+          <h2 id="form-title">Tambah Monitor</h2>
+          <p class="mut" style="margin-bottom: 16px">Maksimal 50 monitor.</p>
+          <form id="form">
+            <label
+              >Nama<input
+                id="name"
+                placeholder="Website Saya"
+                aria-label="Nama"
+                required
+                maxlength="100"
+            /></label>
+            <label
+              >URL<input
+                id="url"
+                type="url"
+                placeholder="https://domainkamu.com/health"
+                aria-label="URL"
+                required
+            /></label>
+            <label
+              >Interval (detik, opsional)<input
+                id="interval"
+                type="number"
+                min="10"
+                placeholder="60"
+                aria-label="Interval (detik, opsional)"
+            /></label>
+            <button class="pri" id="form-submit">Tambah Monitor</button>
+            <button type="button" id="form-cancel" hidden>Batal</button>
+          </form>
+          <p id="form-msg" role="status" style="margin-top: 10px"></p>
+        </section>
+      </div>
+      <div class="right">
+        <section>
+          <div class="bar">
+            <h2>Ringkasan</h2>
+            <button id="check" class="pri">Check now</button>
+          </div>
+          <div id="stats" class="statsgrid"></div>
+          <div class="meta mut">
+            <span id="updated">memuat…</span> ·
+            <span id="countdown">Auto-refresh 30d</span>
+          </div>
+        </section>
+        <section id="watchers">
+          <div class="bar">
+            <h2>Active Watchers</h2>
+            <span class="mut" id="watch-count"></span>
+          </div>
+          <div id="list"></div>
+        </section>
+        <section>
+          <div class="bar">
+            <div>
+              <h2 id="ct">Latency</h2>
+              <p class="mut">Response time per monitor (ms).</p>
+              <p class="mut" id="detail"></p>
+            </div>
+          </div>
+          <div class="hist">
+            <div class="histrow">
+              <div class="histlabel">
+                <span>Uptime</span><span id="hist-uptime">–</span>
+              </div>
+              <div
+                id="upstrip"
+                class="strip"
+                role="img"
+                aria-label="Uptime 7 hari terakhir per jam"
+              ></div>
+            </div>
+            <div class="histrow">
+              <div class="histlabel">
+                <span>Response time</span><span id="hist-avg">–</span>
+              </div>
+              <div
+                id="latstrip"
+                class="strip lat"
+                role="img"
+                aria-label="Rata-rata response time per jam, 7 hari terakhir"
+              ></div>
+            </div>
+            <div class="histlabels mut">
+              <span>7 hari lalu</span><span>Today</span>
+            </div>
+            <p class="mut" id="hist-msg"></p>
+          </div>
+        </section>
+        <section id="alerts">
+          <div class="bar">
+            <h2>Recent Alerts</h2>
+            <button id="viewall" class="linkbtn">View All</button>
+          </div>
+          <ul id="log"></ul>
+        </section>
+      </div>
+    </main>
+    <main class="metrics-page" id="page-metrics" hidden>
+      <div class="mgrid">
+        <section class="mcard mfull">
+          <div class="bar">
+            <h2>System</h2>
+            <span class="mut"
+              ><span id="m-updated">memuat…</span> · Auto-refresh 5d</span
+            >
+          </div>
+          <div id="m-system" class="sysgrid"></div>
+        </section>
+        <section class="mcard">
+          <div class="bar">
+            <h2>CPU</h2>
+            <span class="mut" id="m-cpu-sub"></span>
+          </div>
+          <div id="m-cpu" class="mbody"></div>
+        </section>
+        <section class="mcard">
+          <div class="bar">
+            <h2>Memory</h2>
+            <span class="mut" id="m-mem-sub"></span>
+          </div>
+          <div id="m-mem" class="mbody"></div>
+        </section>
+        <section class="mcard mfull">
+          <div class="bar">
+            <h2>Disk</h2>
+            <span class="mut" id="m-disk-sub"></span>
+          </div>
+          <div id="m-disk" class="dcols"></div>
+        </section>
+        <section class="mcard mfull">
+          <div class="bar">
+            <h2>Network</h2>
+            <span class="mut" id="m-net-sub"></span>
+          </div>
+          <div id="m-net" class="netgrid"></div>
+        </section>
+      </div>
+    </main>
+    <div id="toasts" aria-live="polite"></div>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const esc = (t) =>
+        String(t ?? "").replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
+      const fmtDate = (iso) =>
+        iso ? new Date(iso).toLocaleString("id-ID") : "–";
+      const fmtPct = (v) => (v == null ? "–" : v.toFixed(2));
+      const fmtRel = (iso) => {
+        if (!iso) return "–";
+        const s = Math.floor((Date.now() - new Date(iso)) / 1000);
+        if (s < 0) return "–";
+        if (s < 60) return "baru saja";
+        const m = Math.floor(s / 60);
+        if (m < 60) return m + " mnt lalu";
+        const h = Math.floor(m / 60);
+        if (h < 24) return h + " jam lalu";
+        return Math.floor(h / 24) + " hri lalu";
+      };
+      const sslWarn = (m) => {
+        if (!m.ssl_expires_at) return "";
+        const d = Math.ceil((new Date(m.ssl_expires_at) - Date.now()) / 864e5);
+        return d < 0 ? "SSL kedaluwarsa" : "SSL berakhir " + d + " hari lagi";
+      };
+      const sslBad = (m) =>
+        !!m.ssl_expires_at &&
+        Math.ceil((new Date(m.ssl_expires_at) - Date.now()) / 864e5) <= 30;
+      const badgeClass = (s) =>
+        s === "up" ? "Up" : s === "down" ? "Down" : "unknown";
+      const svg = (inner) =>
+        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+      const ICON = {
+        check: svg(
+          '<circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 15.5 9.5"/>',
+        ),
+        x: svg(
+          '<circle cx="12" cy="12" r="9"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/>',
+        ),
+        help: svg(
+          '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.4 2.4 0 1 1 3.3 2.2c-.6.3-.9.7-.9 1.6"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+        ),
+        ext: svg(
+          '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
+        ),
+        pencil: svg(
+          '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+        ),
+        trash: svg(
+          '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+        ),
+      };
+      const statusIcon = (s) =>
+        s == "up"
+          ? `<span class="svcicon st-up">${ICON.check}</span>`
+          : s == "down"
+            ? `<span class="svcicon st-down">${ICON.x}</span>`
+            : `<span class="svcicon st-unknown">${ICON.help}</span>`;
+      let monitors = [],
+        sel = 0,
+        countdown = 30,
+        showAll = false,
+        editingId = null;
+      let histId = null,
+        histSeq = 0,
+        histData = null,
+        histAt = 0;
 
-const themeBtn=$('theme');
-function applyTheme(t){document.documentElement.dataset.theme=t;themeBtn.textContent=t=='dark'?'Mode terang':'Mode gelap'}
-applyTheme(localStorage.getItem('gomon-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
-themeBtn.onclick=()=>{const t=document.documentElement.dataset.theme=='dark'?'light':'dark';localStorage.setItem('gomon-theme',t);applyTheme(t)};
+      const themeBtn = $("theme");
+      function applyTheme(t) {
+        document.documentElement.dataset.theme = t;
+        themeBtn.textContent = t == "dark" ? "Mode terang" : "Mode gelap";
+      }
+      applyTheme(
+        localStorage.getItem("gomon-theme") ||
+          (matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light"),
+      );
+      themeBtn.onclick = () => {
+        const t =
+          document.documentElement.dataset.theme == "dark" ? "light" : "dark";
+        localStorage.setItem("gomon-theme", t);
+        applyTheme(t);
+      };
 
-function toast(type,msg,key){
-  if(key&&document.querySelector(`#toasts .toast[data-key="${key}"]`))return;
-  const el=document.createElement('div');
-  el.className='toast '+type;if(key)el.dataset.key=key;
-  const text=document.createElement('span');text.textContent=msg;
-  const close=document.createElement('button');close.textContent='×';close.setAttribute('aria-label','Tutup notifikasi');
-  close.onclick=()=>el.remove();
-  el.append(text,close);$('toasts').append(el);
-  setTimeout(()=>el.remove(),4000);
-}
-const tick=()=>{$('countdown').textContent='Auto-refresh '+countdown+'d'};
+      function toast(type, msg, key) {
+        if (key && document.querySelector(`#toasts .toast[data-key="${key}"]`))
+          return;
+        const el = document.createElement("div");
+        el.className = "toast " + type;
+        if (key) el.dataset.key = key;
+        const text = document.createElement("span");
+        text.textContent = msg;
+        const close = document.createElement("button");
+        close.textContent = "×";
+        close.setAttribute("aria-label", "Tutup notifikasi");
+        close.onclick = () => el.remove();
+        el.append(text, close);
+        $("toasts").append(el);
+        setTimeout(() => el.remove(), 4000);
+      }
+      const tick = () => {
+        $("countdown").textContent = "Auto-refresh " + countdown + "d";
+      };
 
-function showPage(p){
-  document.body.dataset.page=p;
-  $('page-monitor').hidden=p!='monitor';$('page-metrics').hidden=p!='metrics';
-  $('nav-monitor').classList.toggle('active',p=='monitor');$('nav-metrics').classList.toggle('active',p=='metrics');
-  $('nav-monitor').setAttribute('aria-pressed',p=='monitor');$('nav-metrics').setAttribute('aria-pressed',p=='metrics');
-  if(p=='metrics')loadMetrics();
-}
+      function showPage(p) {
+        document.body.dataset.page = p;
+        $("page-monitor").hidden = p != "monitor";
+        $("page-metrics").hidden = p != "metrics";
+        $("nav-monitor").classList.toggle("active", p == "monitor");
+        $("nav-metrics").classList.toggle("active", p == "metrics");
+        $("nav-monitor").setAttribute("aria-pressed", p == "monitor");
+        $("nav-metrics").setAttribute("aria-pressed", p == "metrics");
+        if (p == "metrics") loadMetrics();
+      }
 
-const fmtBytes=n=>{if(n==null)return'–';const u=['B','KB','MB','GB','TB'];let i=0,v=Number(n);while(v>=1024&&i<u.length-1){v/=1024;i++}return (i?v.toFixed(1):v)+' '+u[i]};
-const fmtRate=v=>v==null?'–':fmtBytes(v)+'/s';
-const fmtUptime=s=>{if(s==null)return'–';const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+' hari ':'')+h+' jam '+m+' mnt'};
-const pctClass=p=>p==null?'':p>=90?'bad':p>=70?'warn':'';
-const meter=p=>`<div class="meter" role="img" aria-label="${fmtPct(p)}%"><i class="${pctClass(p)}" style="width:${Math.max(0,Math.min(100,Number(p)||0))}%"></i></div>`;
-const kv=(k,v)=>`<div class="mrow"><span class="mut">${esc(k)}</span><span>${esc(v)}</span></div>`;
-const unavailable=name=>`<p class="mut">${esc(name)} metrics tidak tersedia.</p>`;
+      const fmtBytes = (n) => {
+        if (n == null) return "–";
+        const u = ["B", "KB", "MB", "GB", "TB"];
+        let i = 0,
+          v = Number(n);
+        while (v >= 1024 && i < u.length - 1) {
+          v /= 1024;
+          i++;
+        }
+        return (i ? v.toFixed(1) : v) + " " + u[i];
+      };
+      const fmtRate = (v) => (v == null ? "–" : fmtBytes(v) + "/s");
+      const fmtUptime = (s) => {
+        if (s == null) return "–";
+        const d = Math.floor(s / 86400),
+          h = Math.floor((s % 86400) / 3600),
+          m = Math.floor((s % 3600) / 60);
+        return (d ? d + " hari " : "") + h + " jam " + m + " mnt";
+      };
+      const pctClass = (p) =>
+        p == null ? "" : p >= 90 ? "bad" : p >= 70 ? "warn" : "";
+      const meter = (p) =>
+        `<div class="meter" role="img" aria-label="${fmtPct(p)}%"><i class="${pctClass(p)}" style="width:${Math.max(0, Math.min(100, Number(p) || 0))}%"></i></div>`;
+      const kv = (k, v) =>
+        `<div class="kvcell"><span class="mut">${esc(k)}</span><b>${esc(v)}</b></div>`;
+      const unavailable = (name) =>
+        `<p class="mut munavail">${esc(name)} metrics tidak tersedia.</p>`;
 
-function renderMetrics(m){
-  const sys=m.system;
-  $('m-system').innerHTML=sys?[
-    kv('Hostname',sys.hostname),
-    kv('OS',sys.platform+(sys.platform_version?' '+sys.platform_version:'')),
-    kv('Kernel',sys.kernel_version),
-    kv('Arsitektur',sys.architecture),
-    kv('Uptime',fmtUptime(sys.uptime_seconds)),
-    kv('Boot time',fmtDate(sys.boot_time)),
-    kv('Go',sys.go_version+' ('+sys.go_os+'/'+sys.go_arch+')'),
-    kv('CPU',sys.num_cpu+' logical · GOMAXPROCS '+sys.gomaxprocs)
-  ].join(''):unavailable('System');
+      function renderMetrics(m) {
+        const sys = m.system;
+        $("m-system").innerHTML = sys
+          ? [
+              kv("Hostname", sys.hostname),
+              kv(
+                "OS",
+                sys.platform +
+                  (sys.platform_version ? " " + sys.platform_version : ""),
+              ),
+              kv("Kernel", sys.kernel_version),
+              kv("Arsitektur", sys.architecture),
+              kv("Uptime", fmtUptime(sys.uptime_seconds)),
+              kv("Boot time", fmtDate(sys.boot_time)),
+              kv(
+                "Go",
+                sys.go_version + " (" + sys.go_os + "/" + sys.go_arch + ")",
+              ),
+              kv(
+                "CPU",
+                sys.num_cpu + " logical · GOMAXPROCS " + sys.gomaxprocs,
+              ),
+            ].join("")
+          : unavailable("System");
 
-  const cpu=m.cpu;
-  if(cpu){
-    $('m-cpu-sub').textContent=cpu.logical_cores+' logical'+(cpu.physical_cores!=null?' · '+cpu.physical_cores+' physical':'');
-    const cores=(cpu.per_core_percent||[]).map((v,i)=>`<div class="mcore"><span class="mut">Core ${i+1}</span>${meter(v)}<span>${fmtPct(v)}%</span></div>`).join('');
-    $('m-cpu').innerHTML=`<div class="big">${fmtPct(cpu.usage_percent)}%</div><p class="mut">${esc(cpu.model||'CPU')}${cpu.load_avg?' · Load '+esc(cpu.load_avg.load1.toFixed(2))+' / '+esc(cpu.load_avg.load5.toFixed(2))+' / '+esc(cpu.load_avg.load15.toFixed(2)):''}</p>${meter(cpu.usage_percent)}${cores||'<p class="mut">Per-core tidak tersedia.</p>'}`;
-  }else{
-    $('m-cpu-sub').textContent='';$('m-cpu').innerHTML=unavailable('CPU');
-  }
+        const cpu = m.cpu;
+        if (cpu) {
+          $("m-cpu-sub").textContent =
+            cpu.logical_cores +
+            " logical" +
+            (cpu.physical_cores != null
+              ? " · " + cpu.physical_cores + " physical"
+              : "");
+          const cores = (cpu.per_core_percent || [])
+            .map(
+              (v, i) =>
+                `<div class="mcore"><span class="mut">Core ${i + 1}</span>${meter(v)}<span>${fmtPct(v)}%</span></div>`,
+            )
+            .join("");
+          $("m-cpu").innerHTML =
+            `<div class="big">${fmtPct(cpu.usage_percent)}%</div><p class="mut">${esc(cpu.model || "CPU")}${cpu.load_avg ? " · Load " + esc(cpu.load_avg.load1.toFixed(2)) + " / " + esc(cpu.load_avg.load5.toFixed(2)) + " / " + esc(cpu.load_avg.load15.toFixed(2)) : ""}</p>${meter(cpu.usage_percent)}${cores ? `<div class="cores">${cores}</div>` : '<p class="mut">Per-core tidak tersedia.</p>'}`;
+        } else {
+          $("m-cpu-sub").textContent = "";
+          $("m-cpu").innerHTML = unavailable("CPU");
+        }
 
-  const mem=m.memory;
-  if(mem){
-    $('m-mem-sub').textContent=fmtBytes(mem.total_bytes)+' total';
-    $('m-mem').innerHTML=`<div class="big">${fmtPct(mem.usage_percent)}%</div><p class="mut">${fmtBytes(mem.used_bytes)} / ${fmtBytes(mem.total_bytes)} digunakan</p>${meter(mem.usage_percent)}
-      ${kv('Available',fmtBytes(mem.available_bytes))}
-      ${kv('Free',fmtBytes(mem.free_bytes))}
-      ${kv('Cached',mem.cached_bytes==null?'–':fmtBytes(mem.cached_bytes))}
-      ${mem.swap?`${kv('Swap',fmtBytes(mem.swap.used_bytes)+' / '+fmtBytes(mem.swap.total_bytes)+' ('+fmtPct(mem.swap.usage_percent)+'%)')}`:kv('Swap','–')}`;
-  }else{
-    $('m-mem-sub').textContent='';$('m-mem').innerHTML=unavailable('Memory');
-  }
+        const mem = m.memory;
+        if (mem) {
+          $("m-mem-sub").textContent = fmtBytes(mem.total_bytes) + " total";
+          $("m-mem").innerHTML =
+            `<div class="big">${fmtPct(mem.usage_percent)}%</div><p class="mut">${fmtBytes(mem.used_bytes)} / ${fmtBytes(mem.total_bytes)} digunakan</p>${meter(mem.usage_percent)}
+      ${kv("Available", fmtBytes(mem.available_bytes))}
+      ${kv("Free", fmtBytes(mem.free_bytes))}
+      ${kv("Cached", mem.cached_bytes == null ? "–" : fmtBytes(mem.cached_bytes))}
+      ${mem.swap ? `${kv("Swap", fmtBytes(mem.swap.used_bytes) + " / " + fmtBytes(mem.swap.total_bytes) + " (" + fmtPct(mem.swap.usage_percent) + "%)")}` : kv("Swap", "–")}`;
+        } else {
+          $("m-mem-sub").textContent = "";
+          $("m-mem").innerHTML = unavailable("Memory");
+        }
 
-  const disk=m.disk;
-  if(disk){
-    const parts=(disk.partitions||[]).map(p=>`<div class="mrow"><span><b>${esc(p.mountpoint)}</b><small>${esc(p.device)} · ${esc(p.fstype)}</small>${meter(p.usage_percent)}</span><span><b>${fmtPct(p.usage_percent)}%</b><small>${fmtBytes(p.used_bytes)} / ${fmtBytes(p.total_bytes)} · sisa ${fmtBytes(p.free_bytes)}</small></span></div>`).join('');
-    const ios=(disk.io||[]).map(d=>`<div class="mrow"><span><b>${esc(d.device)}</b><small>kumulatif R ${fmtBytes(d.read_bytes)} · W ${fmtBytes(d.write_bytes)}</small></span><span><b>R ${fmtRate(d.read_bytes_per_sec)}</b><small>W ${fmtRate(d.write_bytes_per_sec)}</small></span></div>`).join('');
-    $('m-disk-sub').textContent=(disk.partitions||[]).length+' partisi';
-    $('m-disk').innerHTML=(parts||'<div class="mrow"><span class="mut">Partisi tidak tersedia.</span></div>')+(ios?`<div class="mrow"><span class="mut">Disk I/O</span></div>${ios}`:'<div class="mrow"><span class="mut">Disk I/O tidak tersedia.</span></div>');
-  }else{
-    $('m-disk-sub').textContent='';$('m-disk').innerHTML=unavailable('Disk');
-  }
+        const disk = m.disk;
+        if (disk) {
+          const parts = (disk.partitions || [])
+            .map(
+              (p) =>
+                `<div class="mrow"><span><b>${esc(p.mountpoint)}</b><small>${esc(p.device)} · ${esc(p.fstype)}</small>${meter(p.usage_percent)}</span><span><b>${fmtPct(p.usage_percent)}%</b><small>${fmtBytes(p.used_bytes)} / ${fmtBytes(p.total_bytes)} · sisa ${fmtBytes(p.free_bytes)}</small></span></div>`,
+            )
+            .join("");
+          const ios = (disk.io || [])
+            .map(
+              (d) =>
+                `<div class="mrow"><span><b>${esc(d.device)}</b><small>kumulatif R ${fmtBytes(d.read_bytes)} · W ${fmtBytes(d.write_bytes)}</small></span><span><b>R ${fmtRate(d.read_bytes_per_sec)}</b><small>W ${fmtRate(d.write_bytes_per_sec)}</small></span></div>`,
+            )
+            .join("");
+          $("m-disk-sub").textContent =
+            (disk.partitions || []).length + " partisi";
+          $("m-disk").innerHTML =
+            `<div><div class="dhead">Kapasitas partisi</div>${parts || '<p class="mut munavail">Partisi tidak tersedia.</p>'}</div><div><div class="dhead">Disk I/O</div>${ios || '<p class="mut munavail">Disk I/O tidak tersedia.</p>'}</div>`;
+        } else {
+          $("m-disk-sub").textContent = "";
+          $("m-disk").innerHTML = unavailable("Disk");
+        }
 
-  const net=m.network;
-  if(net){
-    const ifaces=(net.interfaces||[]).map(n=>`<div class="mrow"><span><b>${esc(n.name)}</b> <span class="badge ${n.up?'Up':'unknown'}">${n.up?'up':'down'}</span><small>RX ${fmtBytes(n.bytes_recv)} · TX ${fmtBytes(n.bytes_sent)} · ${n.packets_recv}/${n.packets_sent} paket</small></span><span><b>↓ ${fmtRate(n.recv_bytes_per_sec)}</b><small>↑ ${fmtRate(n.sent_bytes_per_sec)}</small></span></div>`).join('');
-    $('m-net-sub').textContent=(net.interfaces||[]).length+' interface';
-    $('m-net').innerHTML=ifaces||'<div class="mrow"><span class="mut">Interface tidak tersedia.</span></div>';
-  }else{
-    $('m-net-sub').textContent='';$('m-net').innerHTML=unavailable('Network');
-  }
-}
+        const net = m.network;
+        if (net) {
+          const ifaces = (net.interfaces || [])
+            .map(
+              (n) =>
+                `<div class="mrow"><span><b>${esc(n.name)}</b> <span class="badge ${n.up ? "Up" : "unknown"}">${n.up ? "up" : "down"}</span><small>RX ${fmtBytes(n.bytes_recv)} · TX ${fmtBytes(n.bytes_sent)} · ${n.packets_recv}/${n.packets_sent} paket</small></span><span><b>↓ ${fmtRate(n.recv_bytes_per_sec)}</b><small>↑ ${fmtRate(n.sent_bytes_per_sec)}</small></span></div>`,
+            )
+            .join("");
+          $("m-net-sub").textContent =
+            (net.interfaces || []).length + " interface";
+          $("m-net").innerHTML =
+            ifaces || '<p class="mut munavail">Interface tidak tersedia.</p>';
+        } else {
+          $("m-net-sub").textContent = "";
+          $("m-net").innerHTML = unavailable("Network");
+        }
+      }
 
-let metricsLoading=false;
-async function loadMetrics(){
-  if(metricsLoading)return;metricsLoading=true;
-  try{
-    const r=await fetch('/v1/metrics');
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    renderMetrics(await r.json());
-    $('m-updated').textContent='terakhir diperbarui '+new Date().toLocaleTimeString('id-ID');
-  }catch(e){
-    $('m-updated').textContent='gagal memuat metrics: '+e.message;
-    toast('error','Gagal memuat metrics: '+e.message,'metrics-error');
-  }finally{metricsLoading=false}
-}
-setInterval(()=>{if(!document.hidden&&document.body.dataset.page=='metrics')loadMetrics()},5000);
-$('nav-monitor').onclick=()=>showPage('monitor');
-$('nav-metrics').onclick=()=>showPage('metrics');
-$('bell').onclick=()=>$('alerts').scrollIntoView({behavior:'smooth'});
-$('viewall').onclick=()=>{showAll=!showAll;if(last)render(last)};
+      let metricsLoading = false;
+      async function loadMetrics() {
+        if (metricsLoading) return;
+        metricsLoading = true;
+        try {
+          const r = await fetch("/v1/metrics");
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          renderMetrics(await r.json());
+          $("m-updated").textContent =
+            "terakhir diperbarui " + new Date().toLocaleTimeString("id-ID");
+        } catch (e) {
+          $("m-updated").textContent = "gagal memuat metrics: " + e.message;
+          toast("error", "Gagal memuat metrics: " + e.message, "metrics-error");
+        } finally {
+          metricsLoading = false;
+        }
+      }
+      setInterval(() => {
+        if (!document.hidden && document.body.dataset.page == "metrics")
+          loadMetrics();
+      }, 5000);
+      $("nav-monitor").onclick = () => showPage("monitor");
+      $("nav-metrics").onclick = () => showPage("metrics");
+      $("bell").onclick = () =>
+        $("alerts").scrollIntoView({ behavior: "smooth" });
+      $("viewall").onclick = () => {
+        showAll = !showAll;
+        if (last) render(last);
+      };
 
-function renderHistory(){
-  const b=histData||[];
-  let tot=0,up=0,wsum=0,wms=0;
-  b.forEach(x=>{tot+=x.total;up+=x.up;if(x.avg_latency_ms!=null){wsum+=x.avg_latency_ms*x.up;wms+=x.up}});
-  $('hist-uptime').textContent=tot?fmtPct(up/tot*100)+'% uptime':'–';
-  $('hist-avg').textContent=wms?Math.round(wsum/wms)+' ms':'–';
-  const tip=x=>`${fmtDate(x.start)} · Up ${x.total?fmtPct(x.up/x.total*100):'–'}% (${x.up}/${x.total}) · Avg ${x.avg_latency_ms==null?'—':Math.round(x.avg_latency_ms)+' ms'}`;
-  $('upstrip').innerHTML=b.map(x=>`<div class="bar1 ${x.total?'':'nodata'}" title="${esc(tip(x))}">${x.total&&x.up<x.total?`<span class="downseg" style="height:${Math.round((x.total-x.up)/x.total*100)}%"></span>`:''}</div>`).join('');
-  const max=Math.max(...b.map(x=>x.avg_latency_ms||0),1);
-  $('latstrip').innerHTML=b.map(x=>`<div class="bar1 ${x.avg_latency_ms==null?'nodata':''}" title="${esc(tip(x))}"${x.avg_latency_ms!=null?` style="height:${Math.max(4,Math.round(x.avg_latency_ms/max*100))}%"`:''}></div>`).join('');
-  $('hist-msg').textContent='';
-}
-async function loadHistory(m){
-  const seq=++histSeq;histId=m.id;histAt=Date.now();
-  $('hist-msg').textContent='memuat riwayat…';
-  try{
-    const r=await fetch('/v1/monitors/'+m.id+'/history?hours=168');
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const buckets=await r.json();
-    if(seq!=histSeq)return;
-    histData=buckets;renderHistory();
-  }catch(e){
-    if(seq!=histSeq)return;
-    histData=null;$('upstrip').innerHTML='';$('latstrip').innerHTML='';
-    $('hist-uptime').textContent='–';$('hist-avg').textContent='–';
-    $('hist-msg').textContent='gagal memuat riwayat: '+e.message;
-    toast('error','Gagal memuat riwayat: '+e.message,'hist-error');
-  }
-}
+      function renderHistory() {
+        const b = histData || [];
+        let tot = 0,
+          up = 0,
+          wsum = 0,
+          wms = 0;
+        b.forEach((x) => {
+          tot += x.total;
+          up += x.up;
+          if (x.avg_latency_ms != null) {
+            wsum += x.avg_latency_ms * x.up;
+            wms += x.up;
+          }
+        });
+        $("hist-uptime").textContent = tot
+          ? fmtPct((up / tot) * 100) + "% uptime"
+          : "–";
+        $("hist-avg").textContent = wms ? Math.round(wsum / wms) + " ms" : "–";
+        const tip = (x) =>
+          `${fmtDate(x.start)} · Up ${x.total ? fmtPct((x.up / x.total) * 100) : "–"}% (${x.up}/${x.total}) · Avg ${x.avg_latency_ms == null ? "—" : Math.round(x.avg_latency_ms) + " ms"}`;
+        $("upstrip").innerHTML = b
+          .map(
+            (x) =>
+              `<div class="bar1 ${x.total ? "" : "nodata"}" title="${esc(tip(x))}">${x.total && x.up < x.total ? `<span class="downseg" style="height:${Math.round(((x.total - x.up) / x.total) * 100)}%"></span>` : ""}</div>`,
+          )
+          .join("");
+        const max = Math.max(...b.map((x) => x.avg_latency_ms || 0), 1);
+        $("latstrip").innerHTML = b
+          .map(
+            (x) =>
+              `<div class="bar1 ${x.avg_latency_ms == null ? "nodata" : ""}" title="${esc(tip(x))}"${x.avg_latency_ms != null ? ` style="height:${Math.max(4, Math.round((x.avg_latency_ms / max) * 100))}%"` : ""}></div>`,
+          )
+          .join("");
+        $("hist-msg").textContent = "";
+      }
+      async function loadHistory(m) {
+        const seq = ++histSeq;
+        histId = m.id;
+        histAt = Date.now();
+        $("hist-msg").textContent = "memuat riwayat…";
+        try {
+          const r = await fetch("/v1/monitors/" + m.id + "/history?hours=168");
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          const buckets = await r.json();
+          if (seq != histSeq) return;
+          histData = buckets;
+          renderHistory();
+        } catch (e) {
+          if (seq != histSeq) return;
+          histData = null;
+          $("upstrip").innerHTML = "";
+          $("latstrip").innerHTML = "";
+          $("hist-uptime").textContent = "–";
+          $("hist-avg").textContent = "–";
+          $("hist-msg").textContent = "gagal memuat riwayat: " + e.message;
+          toast("error", "Gagal memuat riwayat: " + e.message, "hist-error");
+        }
+      }
 
-function render(d){
-  monitors=d.monitors||[];
-  if(sel>=monitors.length)sel=Math.max(0,monitors.length-1);
-  const incidents=d.incidents||[],open=incidents.filter(i=>!i.resolved_at).length;
-  const bb=$('bell-badge');bb.hidden=open==0;bb.textContent=open;
-  $('watch-count').textContent=monitors.length+' monitor';
-  $('stats').innerHTML=[
-    [d.total,'Monitor aktif',''],
-    [d.up,'Online','c-ok'],
-    [d.down,'Gangguan',d.down?'c-bad':''],
-    [d.avg_latency_ms==null?'–':Math.round(d.avg_latency_ms)+' ms','Average response',''],
-    [fmtPct(d.uptime_24h)+'%','Uptime 24 jam',d.uptime_24h==null?'':'c-ok']
-  ].map(([v,k,c])=>`<div class="statcell"><span class="mut">${k}</span><b class="${c}">${v}</b></div>`).join('');
-  const q=$('q').value.toLowerCase();
-  $('list').innerHTML=monitors.map((m,i)=>{
-    const s=m.last_status??'unknown',w=sslBad(m)?sslWarn(m):'';
-    if(!(m.name+m.url).toLowerCase().includes(q))return'';
-    return `<div class="svcrow ${i==sel?'sel':''}"><button class="svc" data-i="${i}" aria-pressed="${i==sel}">${statusIcon(s)}<span class="nm">${esc(m.name)} <span class="badge ${badgeClass(s)}"><span class="dot ${s=='down'?'pulse':''}"></span>${esc(s)}</span><small>${esc(m.url)} · ${m.last_latency_ms==null?'—':m.last_latency_ms+' ms'} · Uptime ${fmtPct(m.uptime_24h)}%</small>${w?`<small class="sslwarn">${esc(w)}</small>`:''}</span></button><span class="rel mut">${fmtRel(m.last_checked_at)}</span><a class="ext" href="${esc(m.url)}" target="_blank" rel="noopener" aria-label="Buka ${esc(m.name)}">${ICON.ext}</a><button class="actbtn" data-edit="${m.id}" aria-label="Edit ${esc(m.name)}" title="Edit">${ICON.pencil}</button><button class="actbtn del" data-del="${m.id}" aria-label="Hapus ${esc(m.name)}" title="Hapus">${ICON.trash}</button></div>`;
-  }).join('')||'<p class="mut" style="padding:20px">No services match your search.</p>';
-  const s=monitors[sel];
-  $('ct').textContent=s?s.name:'Latency';
-  $('detail').textContent=s?`Terakhir dicek ${fmtRel(s.last_checked_at)} (${fmtDate(s.last_checked_at)}) · SSL berlaku s.d. ${fmtDate(s.ssl_expires_at)}${sslBad(s)?' · '+sslWarn(s):''}`:'';
-  if(s){if(s.id!=histId||Date.now()-histAt>25000)loadHistory(s)}
-  else{histData=null;histId=null;$('upstrip').innerHTML='';$('latstrip').innerHTML='';$('hist-uptime').textContent='–';$('hist-avg').textContent='–';$('hist-msg').textContent=''}
-  const byId=id=>monitors.find(m=>m.id==id);
-  $('viewall').textContent=showAll?'Show Less':'View All';
-  $('log').innerHTML=(showAll?incidents:incidents.slice(0,6)).map(i=>{
-    const mon=byId(i.monitor_id),name=i.monitor_name||mon?.name||('#'+i.monitor_id);
-    return `<li class="${i.resolved_at?'done':'open'}">${statusIcon(i.resolved_at?'up':'down')}<div class="body"><b>${esc(name)}</b><div class="mut">${esc(i.cause)}</div><div class="mut">${mon?esc(mon.url)+' · ':''}${fmtRel(i.started_at)} (${fmtDate(i.started_at)})${i.resolved_at?' – '+fmtDate(i.resolved_at):''}</div></div><span class="badge ${i.resolved_at?'Up':'Down'}">${i.resolved_at?'resolved':'open'}</span></li>`;
-  }).join('')||'<li><span class="mut">Tidak ada incident.</span></li>';
-}
+      function render(d) {
+        monitors = d.monitors || [];
+        if (sel >= monitors.length) sel = Math.max(0, monitors.length - 1);
+        const incidents = d.incidents || [],
+          open = incidents.filter((i) => !i.resolved_at).length;
+        const bb = $("bell-badge");
+        bb.hidden = open == 0;
+        bb.textContent = open;
+        $("watch-count").textContent = monitors.length + " monitor";
+        $("stats").innerHTML = [
+          [d.total, "Monitor aktif", ""],
+          [d.up, "Online", "c-ok"],
+          [d.down, "Gangguan", d.down ? "c-bad" : ""],
+          [
+            d.avg_latency_ms == null
+              ? "–"
+              : Math.round(d.avg_latency_ms) + " ms",
+            "Average response",
+            "",
+          ],
+          [
+            fmtPct(d.uptime_24h) + "%",
+            "Uptime 24 jam",
+            d.uptime_24h == null ? "" : "c-ok",
+          ],
+        ]
+          .map(
+            ([v, k, c]) =>
+              `<div class="statcell"><span class="mut">${k}</span><b class="${c}">${v}</b></div>`,
+          )
+          .join("");
+        const q = $("q").value.toLowerCase();
+        $("list").innerHTML =
+          monitors
+            .map((m, i) => {
+              const s = m.last_status ?? "unknown",
+                w = sslBad(m) ? sslWarn(m) : "";
+              if (!(m.name + m.url).toLowerCase().includes(q)) return "";
+              return `<div class="svcrow ${i == sel ? "sel" : ""}"><button class="svc" data-i="${i}" aria-pressed="${i == sel}">${statusIcon(s)}<span class="nm">${esc(m.name)} <span class="badge ${badgeClass(s)}"><span class="dot ${s == "down" ? "pulse" : ""}"></span>${esc(s)}</span><small>${esc(m.url)} · ${m.last_latency_ms == null ? "—" : m.last_latency_ms + " ms"} · Uptime ${fmtPct(m.uptime_24h)}%</small>${w ? `<small class="sslwarn">${esc(w)}</small>` : ""}</span></button><span class="rel mut">${fmtRel(m.last_checked_at)}</span><a class="ext" href="${esc(m.url)}" target="_blank" rel="noopener" aria-label="Buka ${esc(m.name)}">${ICON.ext}</a><button class="actbtn" data-edit="${m.id}" aria-label="Edit ${esc(m.name)}" title="Edit">${ICON.pencil}</button><button class="actbtn del" data-del="${m.id}" aria-label="Hapus ${esc(m.name)}" title="Hapus">${ICON.trash}</button></div>`;
+            })
+            .join("") ||
+          '<p class="mut" style="padding:20px">No services match your search.</p>';
+        const s = monitors[sel];
+        $("ct").textContent = s ? s.name : "Latency";
+        $("detail").textContent = s
+          ? `Terakhir dicek ${fmtRel(s.last_checked_at)} (${fmtDate(s.last_checked_at)}) · SSL berlaku s.d. ${fmtDate(s.ssl_expires_at)}${sslBad(s) ? " · " + sslWarn(s) : ""}`
+          : "";
+        if (s) {
+          if (s.id != histId || Date.now() - histAt > 25000) loadHistory(s);
+        } else {
+          histData = null;
+          histId = null;
+          $("upstrip").innerHTML = "";
+          $("latstrip").innerHTML = "";
+          $("hist-uptime").textContent = "–";
+          $("hist-avg").textContent = "–";
+          $("hist-msg").textContent = "";
+        }
+        const byId = (id) => monitors.find((m) => m.id == id);
+        $("viewall").textContent = showAll ? "Show Less" : "View All";
+        $("log").innerHTML =
+          (showAll ? incidents : incidents.slice(0, 6))
+            .map((i) => {
+              const mon = byId(i.monitor_id),
+                name = i.monitor_name || mon?.name || "#" + i.monitor_id;
+              return `<li class="${i.resolved_at ? "done" : "open"}">${statusIcon(i.resolved_at ? "up" : "down")}<div class="body"><b>${esc(name)}</b><div class="mut">${esc(i.cause)}</div><div class="mut">${mon ? esc(mon.url) + " · " : ""}${fmtRel(i.started_at)} (${fmtDate(i.started_at)})${i.resolved_at ? " – " + fmtDate(i.resolved_at) : ""}</div></div><span class="badge ${i.resolved_at ? "Up" : "Down"}">${i.resolved_at ? "resolved" : "open"}</span></li>`;
+            })
+            .join("") ||
+          '<li><span class="mut">Tidak ada incident.</span></li>';
+      }
 
-let last=null,loading=false;
-async function load(manual){
-  if(loading)return;loading=true;$('check').disabled=true;
-  try{
-    const r=await fetch('/v1/dashboard');
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    last=await r.json();render(last);
-    $('updated').textContent='terakhir diperbarui '+new Date().toLocaleTimeString('id-ID');
-    if(manual)toast('info','Dashboard diperbarui.');
-  }catch(e){
-    $('updated').textContent='gagal memuat dashboard: '+e.message;
-    toast('error','Gagal memuat dashboard: '+e.message,'load-error');
-  }finally{loading=false;$('check').disabled=false;countdown=30;tick()}
-}
-function resetEdit(){editingId=null;$('form-title').textContent='Tambah Monitor';$('form-submit').textContent='Tambah Monitor';$('form-cancel').hidden=true}
-function startEdit(m){
-  editingId=m.id;
-  $('name').value=m.name;$('url').value=m.url;$('interval').value=m.interval_seconds||'';
-  $('form-title').textContent='Edit Monitor';$('form-submit').textContent='Simpan Perubahan';$('form-cancel').hidden=false;
-  $('form-msg').textContent='';
-  $('form').scrollIntoView({behavior:'smooth',block:'nearest'});$('name').focus();
-}
-async function deleteMonitor(btn){
-  const m=monitors.find(x=>x.id==btn.dataset.del);if(!m)return;
-  if(!confirm('Hapus monitor "'+m.name+'"?'))return;
-  btn.disabled=true;
-  try{
-    const r=await fetch('/v1/monitors/'+m.id,{method:'DELETE'});
-    if(!r.ok){const err=await r.json().catch(()=>({}));throw new Error(err.error||('HTTP '+r.status))}
-    toast('success','Monitor "'+m.name+'" dihapus.');
-    if(editingId==m.id){$('form').reset();resetEdit()}
-    load(false);
-  }catch(err){btn.disabled=false;toast('error',err.message)}
-}
-$('list').onclick=e=>{
-  const ed=e.target.closest('[data-edit]');if(ed){const m=monitors.find(x=>x.id==ed.dataset.edit);if(m)startEdit(m);return}
-  const del=e.target.closest('[data-del]');if(del){deleteMonitor(del);return}
-  const b=e.target.closest('.svc');if(b){sel=+b.dataset.i;if(last)render(last)}
-};
-$('form-cancel').onclick=()=>{$('form').reset();resetEdit();$('form-msg').textContent=''};
-$('q').oninput=()=>{if(last)render(last)};
-$('check').onclick=()=>load(true);
-$('form').onsubmit=async e=>{
-  e.preventDefault();
-  const msg=$('form-msg');
-  const editing=editingId?monitors.find(m=>m.id==editingId):null;
-  const body={name:$('name').value.trim(),url:$('url').value.trim()};
-  const interval=parseInt($('interval').value,10);
-  if(editing){
-    // PATCH di backend full-update: field lain diteruskan agar tidak ke-reset ke default.
-    Object.assign(body,{method:editing.method,interval_seconds:interval||editing.interval_seconds,timeout_ms:editing.timeout_ms,expected_status:editing.expected_status,enabled:editing.enabled,notify_telegram:editing.notify_telegram,notify_email:editing.notify_email});
-  }else if(interval)body.interval_seconds=interval;
-  try{
-    const r=await fetch(editing?'/v1/monitors/'+editing.id:'/v1/monitors',{method:editing?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    if(!r.ok){const err=await r.json().catch(()=>({}));throw new Error(err.error||('HTTP '+r.status))}
-    const done=editing?'diperbarui':'ditambahkan';
-    msg.textContent='Monitor "'+body.name+'" '+done+'.';msg.className='mut';
-    toast('success','Monitor "'+body.name+'" '+done+'.');
-    e.target.reset();if(editing)resetEdit();load(false);
-  }catch(err){msg.textContent=err.message;msg.className='err';toast('error',err.message)}
-};
-tick();
-load(false);
-setInterval(()=>{if(--countdown<=0)load(false);else tick()},1000);
-</script>
-</body>
+      let last = null,
+        loading = false;
+      async function load(manual) {
+        if (loading) return;
+        loading = true;
+        $("check").disabled = true;
+        try {
+          const r = await fetch("/v1/dashboard");
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          last = await r.json();
+          render(last);
+          $("updated").textContent =
+            "terakhir diperbarui " + new Date().toLocaleTimeString("id-ID");
+          if (manual) toast("info", "Dashboard diperbarui.");
+        } catch (e) {
+          $("updated").textContent = "gagal memuat dashboard: " + e.message;
+          toast("error", "Gagal memuat dashboard: " + e.message, "load-error");
+        } finally {
+          loading = false;
+          $("check").disabled = false;
+          countdown = 30;
+          tick();
+        }
+      }
+      function resetEdit() {
+        editingId = null;
+        $("form-title").textContent = "Tambah Monitor";
+        $("form-submit").textContent = "Tambah Monitor";
+        $("form-cancel").hidden = true;
+      }
+      function startEdit(m) {
+        editingId = m.id;
+        $("name").value = m.name;
+        $("url").value = m.url;
+        $("interval").value = m.interval_seconds || "";
+        $("form-title").textContent = "Edit Monitor";
+        $("form-submit").textContent = "Simpan Perubahan";
+        $("form-cancel").hidden = false;
+        $("form-msg").textContent = "";
+        $("form").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        $("name").focus();
+      }
+      async function deleteMonitor(btn) {
+        const m = monitors.find((x) => x.id == btn.dataset.del);
+        if (!m) return;
+        if (!confirm('Hapus monitor "' + m.name + '"?')) return;
+        btn.disabled = true;
+        try {
+          const r = await fetch("/v1/monitors/" + m.id, { method: "DELETE" });
+          if (!r.ok) {
+            const err = await r.json().catch(() => ({}));
+            throw new Error(err.error || "HTTP " + r.status);
+          }
+          toast("success", 'Monitor "' + m.name + '" dihapus.');
+          if (editingId == m.id) {
+            $("form").reset();
+            resetEdit();
+          }
+          load(false);
+        } catch (err) {
+          btn.disabled = false;
+          toast("error", err.message);
+        }
+      }
+      $("list").onclick = (e) => {
+        const ed = e.target.closest("[data-edit]");
+        if (ed) {
+          const m = monitors.find((x) => x.id == ed.dataset.edit);
+          if (m) startEdit(m);
+          return;
+        }
+        const del = e.target.closest("[data-del]");
+        if (del) {
+          deleteMonitor(del);
+          return;
+        }
+        const b = e.target.closest(".svc");
+        if (b) {
+          sel = +b.dataset.i;
+          if (last) render(last);
+        }
+      };
+      $("form-cancel").onclick = () => {
+        $("form").reset();
+        resetEdit();
+        $("form-msg").textContent = "";
+      };
+      $("q").oninput = () => {
+        if (last) render(last);
+      };
+      $("check").onclick = () => load(true);
+      $("form").onsubmit = async (e) => {
+        e.preventDefault();
+        const msg = $("form-msg");
+        const editing = editingId
+          ? monitors.find((m) => m.id == editingId)
+          : null;
+        const body = {
+          name: $("name").value.trim(),
+          url: $("url").value.trim(),
+        };
+        const interval = parseInt($("interval").value, 10);
+        if (editing) {
+          // PATCH di backend full-update: field lain diteruskan agar tidak ke-reset ke default.
+          Object.assign(body, {
+            method: editing.method,
+            interval_seconds: interval || editing.interval_seconds,
+            timeout_ms: editing.timeout_ms,
+            expected_status: editing.expected_status,
+            enabled: editing.enabled,
+            notify_telegram: editing.notify_telegram,
+            notify_email: editing.notify_email,
+          });
+        } else if (interval) body.interval_seconds = interval;
+        try {
+          const r = await fetch(
+            editing ? "/v1/monitors/" + editing.id : "/v1/monitors",
+            {
+              method: editing ? "PATCH" : "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            },
+          );
+          if (!r.ok) {
+            const err = await r.json().catch(() => ({}));
+            throw new Error(err.error || "HTTP " + r.status);
+          }
+          const done = editing ? "diperbarui" : "ditambahkan";
+          msg.textContent = 'Monitor "' + body.name + '" ' + done + ".";
+          msg.className = "mut";
+          toast("success", 'Monitor "' + body.name + '" ' + done + ".");
+          e.target.reset();
+          if (editing) resetEdit();
+          load(false);
+        } catch (err) {
+          msg.textContent = err.message;
+          msg.className = "err";
+          toast("error", err.message);
+        }
+      };
+      tick();
+      load(false);
+      setInterval(() => {
+        if (--countdown <= 0) load(false);
+        else tick();
+      }, 1000);
+    </script>
+  </body>
 </html>
