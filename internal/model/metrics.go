@@ -67,6 +67,7 @@ type DiskIO struct {
 	WriteBytes       uint64   `json:"write_bytes"`
 	ReadBytesPerSec  *float64 `json:"read_bytes_per_sec"`
 	WriteBytesPerSec *float64 `json:"write_bytes_per_sec"`
+	BusyPercent      *float64 `json:"busy_percent"`
 }
 
 type NetworkMetrics struct {

@@ -65,7 +65,7 @@ type Sampler struct {
 
 func NewSampler(interval time.Duration, collectors Collectors) *Sampler {
 	if interval < time.Second {
-		interval = 5 * time.Second
+		interval = 3 * time.Second
 	}
 	return &Sampler{
 		interval:   interval,

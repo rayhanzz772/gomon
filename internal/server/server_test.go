@@ -20,7 +20,7 @@ func (f fakeSnapshot) Snapshot() model.MetricsSnapshot { return f.snap }
 
 func testServer() http.Handler {
 	ts := time.Unix(1700000000, 0).UTC()
-	srv := New("test", "0", Deps{
+	srv := New("test", "127.0.0.1", "0", Deps{
 		Monitors:  &monitorhandler.Monitor{},
 		Dashboard: &dashboardhandler.Dashboard{},
 		Metrics: metricsHandler.NewMetrics(fakeSnapshot{snap: model.MetricsSnapshot{
@@ -30,7 +30,7 @@ func testServer() http.Handler {
 			Disk:      &model.DiskMetrics{},
 			Network:   &model.NetworkMetrics{},
 			System:    &model.SystemMetrics{Hostname: "host"},
-		}}),
+		}}, 3*time.Second),
 	})
 	return srv.Handler
 }
@@ -65,10 +65,10 @@ func TestMetricsRoutes(t *testing.T) {
 }
 
 func TestMetricsRouteUnavailable(t *testing.T) {
-	srv := New("test", "0", Deps{
+	srv := New("test", "127.0.0.1", "0", Deps{
 		Monitors:  &monitorhandler.Monitor{},
 		Dashboard: &dashboardhandler.Dashboard{},
-		Metrics:   metricsHandler.NewMetrics(fakeSnapshot{snap: model.MetricsSnapshot{Timestamp: time.Unix(1, 0).UTC()}}),
+		Metrics:   metricsHandler.NewMetrics(fakeSnapshot{snap: model.MetricsSnapshot{Timestamp: time.Unix(1, 0).UTC()}}, 3*time.Second),
 	})
 	w := httptest.NewRecorder()
 	srv.Handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/v1/metrics/cpu", nil))

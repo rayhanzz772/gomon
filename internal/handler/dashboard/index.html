@@ -932,7 +932,9 @@
           <div class="bar">
             <h2>System</h2>
             <span class="mut"
-              ><span id="m-updated">memuat…</span> · Auto-refresh 5d</span
+              ><span id="m-updated">memuat…</span> · <span id="m-interval"
+                >Auto-refresh 3d</span
+              ></span
             >
           </div>
           <div id="m-system" class="sysgrid"></div>
@@ -1026,13 +1028,11 @@
             : `<span class="svcicon st-unknown">${ICON.help}</span>`;
       let monitors = [],
         sel = 0,
-        countdown = 30,
         showAll = false,
         editingId = null;
       let histId = null,
         histSeq = 0,
-        histData = null,
-        histAt = 0;
+        histData = null;
 
       const themeBtn = $("theme");
       function applyTheme(t) {
@@ -1069,8 +1069,113 @@
         setTimeout(() => el.remove(), 4000);
       }
       const tick = () => {
-        $("countdown").textContent = "Auto-refresh " + countdown + "d";
+        const ms = dashboardPoller.remaining();
+        $("countdown").textContent =
+          "Auto-refresh " + (ms > 0 ? Math.ceil(ms / 1000) + "d" : "…");
       };
+
+      const POLL_MAX = 30000;
+      const POLL_TIMEOUT = 5000;
+      const pollJitter = (ms) =>
+        Math.round(ms * (0.85 + Math.random() * 0.3));
+
+      // Poller rekursif: backoff saat gagal, jitter, abort request lama, dan
+      // berhenti saat tab hidden atau halaman tidak aktif.
+      function createPoller({ base, active, run, onError }) {
+        let timer = null,
+          controller = null,
+          failures = 0,
+          generation = 0,
+          nextAt = 0;
+
+        const clearTimer = () => {
+          if (timer !== null) {
+            clearTimeout(timer);
+            timer = null;
+          }
+        };
+        const abort = () => {
+          generation++;
+          nextAt = 0;
+          if (controller) {
+            controller.abort();
+            controller = null;
+          }
+        };
+        const delay = () => {
+          const ms = typeof base === "function" ? base() : base;
+          return pollJitter(Math.min(POLL_MAX, ms * 2 ** failures));
+        };
+        const schedule = () => {
+          clearTimer();
+          if (document.hidden || !active()) {
+            nextAt = 0;
+            return;
+          }
+          const wait = delay();
+          nextAt = Date.now() + wait;
+          timer = setTimeout(() => poll(false, {}), wait);
+        };
+
+        async function poll(force, meta) {
+          if (!force && (document.hidden || !active())) return schedule();
+          clearTimer();
+          abort();
+          const myGen = ++generation;
+          const c = new AbortController();
+          controller = c;
+          let timedOut = false;
+          const timeout = setTimeout(() => {
+            timedOut = true;
+            c.abort();
+          }, POLL_TIMEOUT);
+          let ok = false;
+          try {
+            await run(c.signal, meta);
+            ok = true;
+          } catch (e) {
+            if (myGen === generation) {
+              if (timedOut) {
+                failures++;
+                if (onError) onError(new Error("timeout"), meta);
+              } else if (!c.signal.aborted) {
+                failures++;
+                if (onError) onError(e, meta);
+              }
+            }
+          } finally {
+            clearTimeout(timeout);
+            if (controller === c) controller = null;
+          }
+          if (myGen !== generation) return;
+          if (ok) failures = 0;
+          schedule();
+        }
+
+        const wake = (meta = {}) => {
+          failures = 0;
+          clearTimer();
+          abort();
+          if (!document.hidden && active()) poll(true, meta);
+        };
+
+        return {
+          wake,
+          cancel() {
+            clearTimer();
+            abort();
+          },
+          sync() {
+            if (document.hidden || !active()) {
+              clearTimer();
+              abort();
+            } else wake();
+          },
+          remaining() {
+            return nextAt ? Math.max(0, nextAt - Date.now()) : 0;
+          },
+        };
+      }
 
       function showPage(p) {
         document.body.dataset.page = p;
@@ -1080,7 +1185,15 @@
         $("nav-metrics").classList.toggle("active", p == "metrics");
         $("nav-monitor").setAttribute("aria-pressed", p == "monitor");
         $("nav-metrics").setAttribute("aria-pressed", p == "metrics");
-        if (p == "metrics") loadMetrics();
+        if (p == "metrics") {
+          metricsPoller.wake();
+          dashboardPoller.cancel();
+          historyPoller.cancel();
+        } else {
+          dashboardPoller.wake();
+          metricsPoller.cancel();
+          historyPoller.sync();
+        }
       }
 
       const fmtBytes = (n) => {
@@ -1182,7 +1295,7 @@
           const ios = (disk.io || [])
             .map(
               (d) =>
-                `<div class="mrow"><span><b>${esc(d.device)}</b><small>kumulatif R ${fmtBytes(d.read_bytes)} · W ${fmtBytes(d.write_bytes)}</small></span><span><b>R ${fmtRate(d.read_bytes_per_sec)}</b><small>W ${fmtRate(d.write_bytes_per_sec)}</small></span></div>`,
+                `<div class="mrow"><span><b>${esc(d.device)}</b><small>kumulatif R ${fmtBytes(d.read_bytes)} · W ${fmtBytes(d.write_bytes)}</small></span><span><b>R ${fmtRate(d.read_bytes_per_sec)}</b><small>W ${fmtRate(d.write_bytes_per_sec)} · sibuk ${fmtPct(d.busy_percent)}%</small></span></div>`,
             )
             .join("");
           $("m-disk-sub").textContent =
@@ -1212,27 +1325,33 @@
         }
       }
 
-      let metricsLoading = false;
-      async function loadMetrics() {
-        if (metricsLoading) return;
-        metricsLoading = true;
-        try {
-          const r = await fetch("/v1/metrics");
-          if (!r.ok) throw new Error("HTTP " + r.status);
-          renderMetrics(await r.json());
-          $("m-updated").textContent =
-            "terakhir diperbarui " + new Date().toLocaleTimeString("id-ID");
-        } catch (e) {
+      let metricsBase = 3000,
+        metricsSeq = 0;
+      async function runMetrics(signal) {
+        const seq = ++metricsSeq;
+        const r = await fetch("/v1/metrics", { signal });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const iv = parseInt(r.headers.get("X-Metrics-Interval") || "", 10);
+        if (Number.isFinite(iv) && iv >= 1000 && iv <= 60000) {
+          metricsBase = iv;
+          $("m-interval").textContent =
+            "Auto-refresh " + (iv / 1000).toLocaleString("id-ID") + "d";
+        }
+        const data = await r.json();
+        if (seq !== metricsSeq) return;
+        renderMetrics(data);
+        $("m-updated").textContent =
+          "terakhir diperbarui " + new Date().toLocaleTimeString("id-ID");
+      }
+      const metricsPoller = createPoller({
+        base: () => metricsBase,
+        active: () => document.body.dataset.page == "metrics",
+        run: runMetrics,
+        onError: (e) => {
           $("m-updated").textContent = "gagal memuat metrics: " + e.message;
           toast("error", "Gagal memuat metrics: " + e.message, "metrics-error");
-        } finally {
-          metricsLoading = false;
-        }
-      }
-      setInterval(() => {
-        if (!document.hidden && document.body.dataset.page == "metrics")
-          loadMetrics();
-      }, 5000);
+        },
+      });
       $("nav-monitor").onclick = () => showPage("monitor");
       $("nav-metrics").onclick = () => showPage("metrics");
       $("bell").onclick = () =>
@@ -1277,20 +1396,30 @@
           .join("");
         $("hist-msg").textContent = "";
       }
-      async function loadHistory(m) {
+      async function runHistory(signal, meta) {
+        const m = monitors[sel];
+        if (!m) return;
         const seq = ++histSeq;
+        meta.seq = seq;
         histId = m.id;
-        histAt = Date.now();
         $("hist-msg").textContent = "memuat riwayat…";
-        try {
-          const r = await fetch("/v1/monitors/" + m.id + "/history?hours=168");
-          if (!r.ok) throw new Error("HTTP " + r.status);
-          const buckets = await r.json();
-          if (seq != histSeq) return;
-          histData = buckets;
-          renderHistory();
-        } catch (e) {
-          if (seq != histSeq) return;
+        const r = await fetch("/v1/monitors/" + m.id + "/history?hours=168", {
+          signal,
+        });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const buckets = await r.json();
+        if (seq != histSeq || m.id != (monitors[sel] && monitors[sel].id))
+          return;
+        histData = buckets;
+        renderHistory();
+      }
+      const historyPoller = createPoller({
+        base: 25000,
+        active: () =>
+          document.body.dataset.page == "monitor" && monitors.length > 0,
+        run: runHistory,
+        onError: (e, meta) => {
+          if (meta.seq != histSeq) return;
           histData = null;
           $("upstrip").innerHTML = "";
           $("latstrip").innerHTML = "";
@@ -1298,8 +1427,8 @@
           $("hist-avg").textContent = "–";
           $("hist-msg").textContent = "gagal memuat riwayat: " + e.message;
           toast("error", "Gagal memuat riwayat: " + e.message, "hist-error");
-        }
-      }
+        },
+      });
 
       function render(d) {
         monitors = d.monitors || [];
@@ -1349,8 +1478,18 @@
           ? `Terakhir dicek ${fmtRel(s.last_checked_at)} (${fmtDate(s.last_checked_at)}) · SSL berlaku s.d. ${fmtDate(s.ssl_expires_at)}${sslBad(s) ? " · " + sslWarn(s) : ""}`
           : "";
         if (s) {
-          if (s.id != histId || Date.now() - histAt > 25000) loadHistory(s);
+          if (s.id != histId) {
+            histId = s.id;
+            histData = null;
+            $("upstrip").innerHTML = "";
+            $("latstrip").innerHTML = "";
+            $("hist-uptime").textContent = "–";
+            $("hist-avg").textContent = "–";
+            $("hist-msg").textContent = "memuat riwayat…";
+            historyPoller.wake();
+          }
         } else {
+          historyPoller.cancel();
           histData = null;
           histId = null;
           $("upstrip").innerHTML = "";
@@ -1373,29 +1512,33 @@
       }
 
       let last = null,
-        loading = false;
-      async function load(manual) {
-        if (loading) return;
-        loading = true;
+        dashboardSeq = 0;
+      async function runDashboard(signal, meta) {
+        const seq = ++dashboardSeq;
         $("check").disabled = true;
         try {
-          const r = await fetch("/v1/dashboard");
+          const r = await fetch("/v1/dashboard", { signal });
           if (!r.ok) throw new Error("HTTP " + r.status);
-          last = await r.json();
+          const data = await r.json();
+          if (seq !== dashboardSeq) return;
+          last = data;
           render(last);
           $("updated").textContent =
             "terakhir diperbarui " + new Date().toLocaleTimeString("id-ID");
-          if (manual) toast("info", "Dashboard diperbarui.");
-        } catch (e) {
-          $("updated").textContent = "gagal memuat dashboard: " + e.message;
-          toast("error", "Gagal memuat dashboard: " + e.message, "load-error");
+          if (meta.manual) toast("info", "Dashboard diperbarui.");
         } finally {
-          loading = false;
-          $("check").disabled = false;
-          countdown = 30;
-          tick();
+          if (seq === dashboardSeq) $("check").disabled = false;
         }
       }
+      const dashboardPoller = createPoller({
+        base: 30000,
+        active: () => document.body.dataset.page == "monitor",
+        run: runDashboard,
+        onError: (e) => {
+          $("updated").textContent = "gagal memuat dashboard: " + e.message;
+          toast("error", "Gagal memuat dashboard: " + e.message, "load-error");
+        },
+      });
       function resetEdit() {
         editingId = null;
         $("form-title").textContent = "Tambah Monitor";
@@ -1430,7 +1573,7 @@
             $("form").reset();
             resetEdit();
           }
-          load(false);
+          dashboardPoller.wake();
         } catch (err) {
           btn.disabled = false;
           toast("error", err.message);
@@ -1462,7 +1605,7 @@
       $("q").oninput = () => {
         if (last) render(last);
       };
-      $("check").onclick = () => load(true);
+      $("check").onclick = () => dashboardPoller.wake({ manual: true });
       $("form").onsubmit = async (e) => {
         e.preventDefault();
         const msg = $("form-msg");
@@ -1505,19 +1648,25 @@
           toast("success", 'Monitor "' + body.name + '" ' + done + ".");
           e.target.reset();
           if (editing) resetEdit();
-          load(false);
+          dashboardPoller.wake();
         } catch (err) {
           msg.textContent = err.message;
           msg.className = "err";
           toast("error", err.message);
         }
       };
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          metricsPoller.cancel();
+          dashboardPoller.cancel();
+          historyPoller.cancel();
+        } else {
+          showPage(document.body.dataset.page || "monitor");
+        }
+      });
+      showPage(document.body.dataset.page || "monitor");
       tick();
-      load(false);
-      setInterval(() => {
-        if (--countdown <= 0) load(false);
-        else tick();
-      }, 1000);
+      setInterval(tick, 1000);
     </script>
   </body>
 </html>

@@ -133,15 +133,32 @@ function Invoke-Run {
     Assert-Exit 'go run'
 }
 
+function Invoke-Tray {
+    Write-Step 'go run ./cmd/tray'
+    go run ./cmd/tray
+    Assert-Exit 'go run'
+}
+
+function Invoke-BuildTray {
+    $bin = Join-Path $root 'bin'
+    New-Item -ItemType Directory -Force -Path $bin | Out-Null
+    $out = Join-Path $bin 'gomon-tray.exe'
+    Write-Step "go build -ldflags '-H=windowsgui' -o $out ./cmd/tray"
+    go build -ldflags '-H=windowsgui' -o $out ./cmd/tray
+    Assert-Exit 'go build'
+}
+
 function Show-Help {
     @'
 Usage:
-  .\scripts\dev.ps1 fmt      Merapikan file Go
-  .\scripts\dev.ps1 check    Cek format, vet, test, build
-  .\scripts\dev.ps1 migrate  Jalankan migrations/*.sql
-  .\scripts\dev.ps1 seed     Isi data contoh
-  .\scripts\dev.ps1 run      Jalankan server
-  .\scripts\dev.ps1 all      fmt + check + migrate
+  .\scripts\dev.ps1 fmt        Merapikan file Go
+  .\scripts\dev.ps1 check      Cek format, vet, test, build
+  .\scripts\dev.ps1 migrate    Jalankan migrations/*.sql
+  .\scripts\dev.ps1 seed       Isi data contoh
+  .\scripts\dev.ps1 run        Jalankan server
+  .\scripts\dev.ps1 tray       Jalankan system tray (HTTP localhost)
+  .\scripts\dev.ps1 build-tray Build bin\gomon-tray.exe tanpa console
+  .\scripts\dev.ps1 all        fmt + check + migrate
 
 Contoh:
   powershell -ExecutionPolicy Bypass -File .\scripts\dev.ps1 check
@@ -158,6 +175,8 @@ switch ($command) {
     'migrate' { Invoke-Migrate }
     'seed'    { Invoke-Seed }
     'run'     { Invoke-Run }
+    'tray'    { Invoke-Tray }
+    'build-tray' { Invoke-BuildTray }
     'all'     { Invoke-Fmt; Test-Check; Invoke-Migrate }
     default   { Show-Help }
 }

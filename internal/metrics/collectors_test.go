@@ -139,12 +139,13 @@ func TestDiskCollector(t *testing.T) {
 		ioCounters: func(context.Context, ...string) (map[string]disk.IOCountersStat, error) {
 			ioCalls++
 			if ioCalls == 1 {
-				return map[string]disk.IOCountersStat{"sda": {ReadBytes: 100, WriteBytes: 200}}, nil
+				return map[string]disk.IOCountersStat{"sda": {ReadBytes: 100, WriteBytes: 200, ReadTime: 100, WriteTime: 50}}, nil
 			}
-			return map[string]disk.IOCountersStat{"sda": {ReadBytes: 300, WriteBytes: 500}}, nil
+			return map[string]disk.IOCountersStat{"sda": {ReadBytes: 300, WriteBytes: 500, ReadTime: 400, WriteTime: 250}}, nil
 		},
-		rates: NewRateTracker(),
-		now:   func() time.Time { return now },
+		rates:    NewRateTracker(),
+		activity: NewActivityTracker(),
+		now:      func() time.Time { return now },
 	}
 
 	first, err := c.Collect(context.Background())
@@ -154,7 +155,7 @@ func TestDiskCollector(t *testing.T) {
 	if len(first.Partitions) != 1 || first.Partitions[0].Mountpoint != "C:" || first.Partitions[0].TotalBytes != 1000 {
 		t.Fatalf("partitions = %+v", first.Partitions)
 	}
-	if len(first.IO) != 1 || first.IO[0].ReadBytesPerSec != nil || first.IO[0].WriteBytesPerSec != nil {
+	if len(first.IO) != 1 || first.IO[0].ReadBytesPerSec != nil || first.IO[0].WriteBytesPerSec != nil || first.IO[0].BusyPercent != nil {
 		t.Fatalf("io first = %+v", first.IO)
 	}
 
@@ -168,6 +169,9 @@ func TestDiskCollector(t *testing.T) {
 	}
 	if second.IO[0].WriteBytesPerSec == nil || !almostEqual(*second.IO[0].WriteBytesPerSec, 150) {
 		t.Fatalf("write rate = %v", second.IO[0].WriteBytesPerSec)
+	}
+	if second.IO[0].BusyPercent == nil || !almostEqual(*second.IO[0].BusyPercent, 25) {
+		t.Fatalf("busy = %v, want 25", second.IO[0].BusyPercent)
 	}
 }
 

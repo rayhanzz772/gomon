@@ -16,6 +16,7 @@ type diskCollector struct {
 	usage      func(context.Context, string) (*disk.UsageStat, error)
 	ioCounters func(context.Context, ...string) (map[string]disk.IOCountersStat, error)
 	rates      *RateTracker
+	activity   *ActivityTracker
 	now        func() time.Time
 }
 
@@ -25,6 +26,7 @@ func NewDiskCollector() DiskCollector {
 		usage:      disk.UsageWithContext,
 		ioCounters: disk.IOCountersWithContext,
 		rates:      NewRateTracker(),
+		activity:   NewActivityTracker(),
 		now:        time.Now,
 	}
 }
@@ -54,17 +56,26 @@ func (c *diskCollector) Collect(ctx context.Context) (model.DiskMetrics, error) 
 		})
 	}
 
-	counters, err := c.ioCounters(ctx)
+	// Minta gopsutil memakai milidetik untuk ReadTime/WriteTime di Windows
+	// (default-nya detik, terlalu kasar untuk interval 3 detik).
+	ioCtx := context.WithValue(ctx, disk.WillBeDeletedOptInWindowsIOTimeMs, true)
+	counters, err := c.ioCounters(ioCtx)
 	if err != nil {
 		ioErr = err
 	}
 	if counters != nil {
+		if c.activity == nil {
+			c.activity = NewActivityTracker()
+		}
 		now := c.now()
 		cur := make(map[string]CounterPair, len(counters))
+		timeCur := make(map[string]TimePair, len(counters))
 		for name, io := range counters {
 			cur[name] = CounterPair{In: io.ReadBytes, Out: io.WriteBytes}
+			timeCur[name] = TimePair{Read: io.ReadTime, Write: io.WriteTime}
 		}
 		rates := c.rates.Rates(now, cur)
+		busy := c.activity.BusyPercents(now, timeCur)
 		names := make([]string, 0, len(counters))
 		for name := range counters {
 			names = append(names, name)
@@ -79,6 +90,7 @@ func (c *diskCollector) Collect(ctx context.Context) (model.DiskMetrics, error) 
 				WriteBytes:       io.WriteBytes,
 				ReadBytesPerSec:  r.In,
 				WriteBytesPerSec: r.Out,
+				BusyPercent:      busy[name],
 			})
 		}
 	}

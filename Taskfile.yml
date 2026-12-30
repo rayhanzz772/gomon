@@ -26,6 +26,16 @@ tasks:
     cmds:
       - powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File ./scripts/dev.ps1 run
 
+  tray:
+    desc: Jalankan system tray (HTTP localhost)
+    cmds:
+      - powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File ./scripts/dev.ps1 tray
+
+  build-tray:
+    desc: Build bin/gomon-tray.exe tanpa console
+    cmds:
+      - powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File ./scripts/dev.ps1 build-tray
+
   all:
     desc: fmt + check + migrate
     cmds:

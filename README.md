@@ -15,9 +15,11 @@ Aplikasi monitoring website/API berbasis Go, Gin, dan PostgreSQL. Daftarkan URL 
 ## Struktur
 
 ```text
-cmd/server/main.go                  Entrypoint -> app.Run()
+cmd/server/main.go                  Entrypoint server -> app.Run()
+cmd/tray/main.go                    Entrypoint system tray -> app.RunTray()
 internal/
   app/app.go                        Wiring, scheduler, notifier, retensi, shutdown
+  tray/                             Menu system tray, overlay teks taskbar, toast incident, format status
   config/config.go                  Environment variable
   server/server.go                  Router Gin
   handler/
@@ -48,12 +50,22 @@ task dev
 
 Buka `http://localhost:8090`, isi form "Tambah Monitor". `task dev` memblokir terminal; Ctrl+C menghentikan server, scheduler, dan notifier bersamaan.
 
+### System Tray (Windows)
+
+```powershell
+task tray          # jalankan langsung dari source
+task build-tray    # hasil: bin\gomon-tray.exe (tanpa jendela console)
+```
+
+Mode tray menjalankan service yang sama (monitor, scheduler, notifier, metrics) dengan HTTP terikat ke `127.0.0.1` bila `HOST` tidak diisi, jadi port tidak terbuka ke jaringan. Menu tray menampilkan ringkasan monitor (`up/down/total`), ringkasan OS metrics (CPU/RAM/disk), tombol **Buka Dashboard** (membuka `http://127.0.0.1:8090` di browser), dan **Keluar**. Di taskbar utama (kiri area tray) ada teks overlay `CPU 24% | RAM 68% | SSD 42%` yang diperbarui tiap `METRICS_INTERVAL`; nilai SSD adalah persentase waktu disk sibuk dari delta `ReadTime`/`WriteTime`. Incident baru yang terbuka memunculkan toast Windows; incident yang sudah terbuka saat tray mulai hanya ditampilkan di status. Log tray ditulis ke `%AppData%\gomon\tray.log`.
+
 ## Konfigurasi
 
 Semua opsional selain `DATABASE_URL`; kosong berarti memakai default di `internal/config/config.go`. File `.env` dibaca oleh `scripts/dev.ps1` (dipakai `task`), bukan oleh biner Go.
 
 | Variable | Default | Keterangan |
 | --- | --- | --- |
+| `HOST` | `0.0.0.0` | Alamat bind HTTP; mode tray memakai `127.0.0.1` bila `HOST` tidak diisi |
 | `PORT` | `8090` | Port HTTP server |
 | `GIN_MODE` | `debug` | `debug`/`release`/`test` |
 | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/go_template?sslmode=disable` | DSN PostgreSQL |
@@ -64,7 +76,7 @@ Semua opsional selain `DATABASE_URL`; kosong berarti memakai default di `interna
 | `SMTP_USERNAME` / `SMTP_PASSWORD` | kosong | Kredensial SMTP |
 | `SMTP_FROM` | kosong | Pengirim email |
 | `SMTP_TO` | kosong | Penerima, pisahkan dengan koma |
-| `METRICS_INTERVAL` | `5s` | Interval sampling OS metrics, minimal `1s` |
+| `METRICS_INTERVAL` | `3s` | Interval sampling OS metrics, minimal `1s` |
 
 ## Endpoint
 
@@ -137,7 +149,7 @@ Contoh `GET /v1/metrics`:
       { "device": "C:", "mountpoint": "C:", "fstype": "NTFS", "total_bytes": 345250983936, "used_bytes": 216716226560, "free_bytes": 128534757376, "usage_percent": 62.77 }
     ],
     "io": [
-      { "device": "C:", "read_bytes": 27450481664, "write_bytes": 14534566912, "read_bytes_per_sec": 0, "write_bytes_per_sec": 1024.5 }
+      { "device": "C:", "read_bytes": 27450481664, "write_bytes": 14534566912, "read_bytes_per_sec": 0, "write_bytes_per_sec": 1024.5, "busy_percent": 7.2 }
     ]
   },
   "network": {
@@ -155,14 +167,21 @@ Contoh `GET /v1/metrics`:
 
 Endpoint per domain (`/v1/metrics/cpu`, `/memory`, `/disk`, `/network`, `/system`) mengembalikan `{"timestamp": ..., "<domain>": {...}}`; bila domain tidak tersedia saat snapshot terakhir, status `503` dengan `{"error": "<domain> metrics unavailable"}`.
 
-Halaman **GoMetrics** di dashboard (`/`) menampilkan snapshot tersebut (CPU + per-core, memory + swap, kapasitas dan I/O disk, interface network, info system) dan auto-refresh tiap 5 detik selama halaman aktif.
+Halaman **GoMetrics** di dashboard (`/`) menampilkan snapshot tersebut (CPU + per-core, memory + swap, kapasitas dan I/O disk, interface network, info system) dan auto-refresh mengikuti `X-Metrics-Interval` dari server (default 3 detik) selama halaman aktif.
+
+Smart polling:
+
+- Tray membaca snapshot metrics dari memori tiap `METRICS_INTERVAL`; status monitor dari DB hanya di-poll tiap 15 detik dan langsung di-refresh saat scheduler mengirim event transisi.
+- Dashboard memakai recursive `setTimeout` dengan backoff saat gagal (maksimal 30 detik), jitter ±15%, timeout request 5 detik, dan `AbortController` untuk membatalkan request lama.
+- Polling berhenti saat tab hidden atau halaman tidak aktif, lalu refresh langsung saat tab kembali terlihat atau halaman dibuka.
+- Respons `/v1/metrics` dan endpoint per-domain menyertakan header `X-Metrics-Interval` (milidetik).
 
 Batasan Windows:
 
 - `load_avg` selalu `null` (Windows tidak menyediakan load average native).
 - `cached_bytes` `null` (gopsutil tidak mengekspos cached memory di Windows).
 - `swap` memakai performance counter Paging File; bila counter tidak tersedia nilainya `null`.
-- Disk I/O di Windows dilaporkan per drive letter (`C:`, `D:`) dan bisa tidak tersedia pada drive virtual/Windows Server tertentu; kapasitas partisi tetap dilaporkan.
+- Disk I/O di Windows dilaporkan per drive letter (`C:`, `D:`) dan bisa tidak tersedia pada drive virtual/Windows Server tertentu; kapasitas partisi tetap dilaporkan. `busy_percent` dihitung dari delta `ReadTime`/`WriteTime` (milidetik, opt-in gopsutil) dan bernilai `null` pada sampel pertama atau bila counter reset.
 - `physical_cores`, `model`, atau status interface bisa kosong/null di lingkungan virtualisasi.
 - Metrics hanya disimpan di memori (snapshot terakhir), tidak ada histori/persistensi metrics OS.
 
@@ -175,6 +194,8 @@ Batasan Windows:
 | `task migrate` | Menjalankan `migrations/*.sql` berurutan |
 | `task seed` | Tidak ada data contoh; monitor ditambahkan dari dashboard/API |
 | `task dev` | `go run ./cmd/server` |
+| `task tray` | `go run ./cmd/tray` (system tray, HTTP localhost) |
+| `task build-tray` | Build `bin\gomon-tray.exe` tanpa console (`-H=windowsgui`) |
 | `task all` | `fmt`, `check`, `migrate` |
 
 ## Testing
@@ -183,7 +204,7 @@ Batasan Windows:
 task check
 ```
 
-Tes memakai fake repository/service dan `httptest`, tidak butuh PostgreSQL: handler monitor/dashboard, validasi dan batas 50 monitor di service, checker (up/down/timeout/redirect/SSL), scheduler (incident sekali buka, resolve, expiry SSL), notifier (flag per monitor, Telegram via server palsu, format email), kalkulasi CPU/throughput, collector metrics (fake source + integration Windows), handler dan route metrics, halaman dashboard, dan konfigurasi interval.
+Tes memakai fake repository/service dan `httptest`, tidak butuh PostgreSQL: handler monitor/dashboard, validasi dan batas 50 monitor di service, checker (up/down/timeout/redirect/SSL), scheduler (incident sekali buka, resolve, expiry SSL), notifier (flag per monitor, Telegram via server palsu, format email), kalkulasi CPU/throughput, collector metrics (fake source + integration Windows), handler dan route metrics, halaman dashboard, konfigurasi interval/HOST, serta format status/incident tray.
 
 ## Batasan
 
@@ -193,3 +214,5 @@ Tes memakai fake repository/service dan `httptest`, tidak butuh PostgreSQL: hand
 - Satu kegagalan langsung membuka incident dan mengirim alert; belum ada threshold kegagalan berurutan.
 - Pengiriman Telegram/email ke layanan nyata belum diverifikasi dengan kredensial asli.
 - OS metrics hanya untuk mesin lokal (bukan remote/multi-server), tanpa histori/persistensi.
+- Mode tray belum mencegah dua instance berjalan bersamaan (instance kedua gagal bind port dan keluar; cek log tray). Toast hanya untuk incident terbuka yang baru terdeteksi selama tray berjalan.
+- Overlay teks taskbar hanya untuk taskbar horizontal utama (`Shell_TrayWnd`); taskbar vertikal, taskbar monitor sekunder, dan aplikasi fullscreen eksklusif tidak ditangani.

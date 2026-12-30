@@ -1,6 +1,7 @@
 package server
 
 import (
+	"net"
 	"net/http"
 	"time"
 
@@ -18,7 +19,7 @@ type Deps struct {
 	Metrics   *metricsHandler.Metrics
 }
 
-func New(mode, port string, deps Deps) *http.Server {
+func New(mode, host, port string, deps Deps) *http.Server {
 	gin.SetMode(mode)
 
 	router := gin.Default()
@@ -45,7 +46,7 @@ func New(mode, port string, deps Deps) *http.Server {
 	}
 
 	return &http.Server{
-		Addr:              ":" + port,
+		Addr:              net.JoinHostPort(host, port),
 		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
 	}

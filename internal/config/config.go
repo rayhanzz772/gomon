@@ -9,6 +9,7 @@ import (
 )
 
 type Config struct {
+	Host            string
 	Port            string
 	DatabaseURL     string
 	GinMode         string
@@ -27,6 +28,7 @@ type Config struct {
 
 func Load() (Config, error) {
 	cfg := Config{
+		Host:        fromEnv("HOST", "0.0.0.0"),
 		Port:        fromEnv("PORT", "8090"),
 		DatabaseURL: fromEnv("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/go_template?sslmode=disable"),
 		GinMode:     fromEnv("GIN_MODE", "debug"),
@@ -41,8 +43,8 @@ func Load() (Config, error) {
 		SMTPTo:           splitList(fromEnv("SMTP_TO", "")),
 	}
 
-	if cfg.Port == "" || cfg.DatabaseURL == "" {
-		return Config{}, fmt.Errorf("PORT and DATABASE_URL must not be empty")
+	if cfg.Host == "" || cfg.Port == "" || cfg.DatabaseURL == "" {
+		return Config{}, fmt.Errorf("HOST, PORT and DATABASE_URL must not be empty")
 	}
 	switch cfg.GinMode {
 	case "debug", "release", "test":
@@ -52,9 +54,9 @@ func Load() (Config, error) {
 	if _, err := strconv.Atoi(cfg.SMTPPort); err != nil {
 		return Config{}, fmt.Errorf("invalid SMTP_PORT %q", cfg.SMTPPort)
 	}
-	interval, err := time.ParseDuration(fromEnv("METRICS_INTERVAL", "5s"))
+	interval, err := time.ParseDuration(fromEnv("METRICS_INTERVAL", "3s"))
 	if err != nil || interval < time.Second {
-		return Config{}, fmt.Errorf("invalid METRICS_INTERVAL %q", fromEnv("METRICS_INTERVAL", "5s"))
+		return Config{}, fmt.Errorf("invalid METRICS_INTERVAL %q", fromEnv("METRICS_INTERVAL", "3s"))
 	}
 	cfg.MetricsInterval = interval
 	return cfg, nil

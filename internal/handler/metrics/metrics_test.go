@@ -31,13 +31,16 @@ func TestMetricsSnapshot(t *testing.T) {
 	h := NewMetrics(&fakeProvider{snap: model.MetricsSnapshot{
 		Timestamp: time.Unix(1700000000, 0).UTC(),
 		CPU:       &model.CPUMetrics{LogicalCores: 4},
-	}})
+	}}, 3*time.Second)
 
 	c, w := testContext()
 	h.Snapshot(c)
 
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", w.Code)
+	}
+	if got := w.Header().Get("X-Metrics-Interval"); got != "3000" {
+		t.Fatalf("X-Metrics-Interval = %q, want 3000", got)
 	}
 	body := w.Body.String()
 	if !strings.Contains(body, `"logical_cores":4`) || !strings.Contains(body, `"timestamp"`) {
@@ -50,7 +53,7 @@ func TestMetricsDomain(t *testing.T) {
 	h := NewMetrics(&fakeProvider{snap: model.MetricsSnapshot{
 		Timestamp: time.Unix(1700000000, 0).UTC(),
 		CPU:       &model.CPUMetrics{LogicalCores: 4},
-	}})
+	}}, 3*time.Second)
 
 	c, w := testContext()
 	h.CPU(c)
@@ -74,7 +77,7 @@ func TestMetricsConcurrentRequests(t *testing.T) {
 		Disk:      &model.DiskMetrics{},
 		Network:   &model.NetworkMetrics{},
 		System:    &model.SystemMetrics{Hostname: "host"},
-	}})
+	}}, 3*time.Second)
 
 	handlers := []func(*gin.Context){h.Snapshot, h.CPU, h.Memory, h.Disk, h.Network, h.System}
 	const workers = 12

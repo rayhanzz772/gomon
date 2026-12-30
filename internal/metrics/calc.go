@@ -73,6 +73,74 @@ type CounterPair struct {
 	Out uint64
 }
 
+// TimePair adalah akumulasi waktu I/O (ReadTime/WriteTime) dalam satuan yang
+// sama dengan elapsed yang dipakai saat menghitung persentase.
+type TimePair struct {
+	Read  uint64
+	Write uint64
+}
+
+// BusyPercent menghitung persentase waktu disk sibuk dari selisih waktu I/O.
+// Nil bila elapsed tidak valid atau counter reset.
+func BusyPercent(prev, cur TimePair, elapsed time.Duration) *float64 {
+	if elapsed <= 0 || cur.Read < prev.Read || cur.Write < prev.Write {
+		return nil
+	}
+	elapsedMs := float64(elapsed) / float64(time.Millisecond)
+	if elapsedMs <= 0 {
+		return nil
+	}
+	busyMs := float64((cur.Read - prev.Read) + (cur.Write - prev.Write))
+	p := busyMs / elapsedMs * 100
+	if p < 0 {
+		p = 0
+	}
+	if p > 100 {
+		p = 100
+	}
+	return &p
+}
+
+// ActivityTracker menyimpan waktu I/O sampel sebelumnya untuk menghitung busy percent.
+type ActivityTracker struct {
+	mu     sync.Mutex
+	prev   map[string]TimePair
+	prevAt time.Time
+}
+
+func NewActivityTracker() *ActivityTracker {
+	return &ActivityTracker{prev: map[string]TimePair{}}
+}
+
+func (t *ActivityTracker) BusyPercents(now time.Time, cur map[string]TimePair) map[string]*float64 {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	elapsed := now.Sub(t.prevAt)
+	first := t.prevAt.IsZero() || elapsed <= 0
+	out := make(map[string]*float64, len(cur))
+	for name, c := range cur {
+		if first {
+			out[name] = nil
+			continue
+		}
+		p, ok := t.prev[name]
+		if !ok {
+			out[name] = nil
+			continue
+		}
+		out[name] = BusyPercent(p, c, elapsed)
+	}
+
+	next := make(map[string]TimePair, len(cur))
+	for name, c := range cur {
+		next[name] = c
+	}
+	t.prev = next
+	t.prevAt = now
+	return out
+}
+
 type RatePair struct {
 	In  *float64
 	Out *float64

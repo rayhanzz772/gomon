@@ -96,3 +96,47 @@ func TestRateTracker(t *testing.T) {
 		t.Fatalf("eth0 out = %v, want 100", third["eth0"].Out)
 	}
 }
+
+func TestBusyPercent(t *testing.T) {
+	got := BusyPercent(TimePair{Read: 100, Write: 50}, TimePair{Read: 400, Write: 250}, 2*time.Second)
+	if got == nil || !almostEqual(*got, 25) {
+		t.Fatalf("busy = %v, want 25", got)
+	}
+	if BusyPercent(TimePair{Read: 100}, TimePair{Read: 400}, 0) != nil {
+		t.Fatal("elapsed 0 harus nil")
+	}
+	if BusyPercent(TimePair{Read: 100, Write: 50}, TimePair{Read: 50, Write: 60}, time.Second) != nil {
+		t.Fatal("reset read harus nil")
+	}
+	over := BusyPercent(TimePair{}, TimePair{Read: 3000}, time.Second)
+	if over == nil || !almostEqual(*over, 100) {
+		t.Fatalf("busy harus di-clamp 100, dapat %v", over)
+	}
+	zero := BusyPercent(TimePair{Read: 100}, TimePair{Read: 100}, time.Second)
+	if zero == nil || *zero != 0 {
+		t.Fatalf("delta 0 = %v, want 0", zero)
+	}
+}
+
+func TestActivityTracker(t *testing.T) {
+	tr := NewActivityTracker()
+	t0 := time.Unix(1000, 0)
+	first := tr.BusyPercents(t0, map[string]TimePair{"C:": {Read: 100, Write: 50}})
+	if first["C:"] != nil {
+		t.Fatalf("sampel pertama harus nil: %v", *first["C:"])
+	}
+	second := tr.BusyPercents(t0.Add(2*time.Second), map[string]TimePair{
+		"C:": {Read: 400, Write: 250},
+		"D:": {Read: 1, Write: 1},
+	})
+	if second["C:"] == nil || !almostEqual(*second["C:"], 25) {
+		t.Fatalf("C: busy = %v, want 25", second["C:"])
+	}
+	if second["D:"] != nil {
+		t.Fatalf("device baru harus nil: %v", second["D:"])
+	}
+	third := tr.BusyPercents(t0.Add(3*time.Second), map[string]TimePair{"C:": {Read: 10, Write: 300}})
+	if third["C:"] != nil {
+		t.Fatalf("counter reset harus nil: %v", *third["C:"])
+	}
+}
