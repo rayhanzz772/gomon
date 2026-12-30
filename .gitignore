@@ -1,0 +1,55 @@
+# Environment / secrets (.env.example tetap boleh di-commit)
+.env
+.env.*
+!.env.example
+
+# Go binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+/gomon
+/server
+/bin/
+__debug_bin*
+dlv
+
+# Go workspace & modules
+go.work
+go.work.sum
+
+# Coverage & profiling
+coverage.out
+coverage.html
+*.coverprofile
+/coverage/
+
+# Logs & temp
+*.log
+tmp/
+temp/
+*.tmp
+
+# Local database artifacts (migrations/*.sql tetap ter-commit)
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.sql.bak
+
+# IDE / editor
+.vscode/
+.idea/
+.fleet/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+ehthumbs.db
