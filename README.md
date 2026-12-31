@@ -59,9 +59,19 @@ task build-tray    # hasil: bin\gomon-tray.exe (tanpa jendela console)
 
 Mode tray menjalankan service yang sama (monitor, scheduler, notifier, metrics) dengan HTTP terikat ke `127.0.0.1` bila `HOST` tidak diisi, jadi port tidak terbuka ke jaringan. Menu tray menampilkan ringkasan monitor (`up/down/total`), ringkasan OS metrics (CPU/RAM/disk), tombol **Buka Dashboard** (membuka `http://127.0.0.1:8090` di browser), dan **Keluar**. Di taskbar utama (kiri area tray) ada teks overlay `CPU 24% | RAM 68% | SSD 42%` yang diperbarui tiap `METRICS_INTERVAL`; nilai SSD adalah persentase waktu disk sibuk dari delta `ReadTime`/`WriteTime`. Incident baru yang terbuka memunculkan toast Windows; incident yang sudah terbuka saat tray mulai hanya ditampilkan di status. Log tray ditulis ke `%AppData%\gomon\tray.log`.
 
+Autostart saat login (tanpa console):
+
+```powershell
+task build-tray
+.\bin\gomon-tray.exe --install-startup    # daftarkan exe saat ini di HKCU Run
+.\bin\gomon-tray.exe --uninstall-startup  # lepas dari startup
+```
+
+Binary tray membaca `.env` dari folder exe, parent folder exe, lalu working directory; jadi `bin\gomon-tray.exe` menemukan `.env` di root project. Environment variable yang sudah ada tidak ditimpa. Hanya satu instance tray yang boleh berjalan (named mutex `Local\GomonTray`); instance kedua keluar dan menampilkan toast. Bila exe dipindah, jalankan `--install-startup` lagi.
+
 ## Konfigurasi
 
-Semua opsional selain `DATABASE_URL`; kosong berarti memakai default di `internal/config/config.go`. File `.env` dibaca oleh `scripts/dev.ps1` (dipakai `task`), bukan oleh biner Go.
+Semua opsional selain `DATABASE_URL`; kosong berarti memakai default di `internal/config/config.go`. File `.env` dibaca oleh `scripts/dev.ps1` (dipakai `task`) dan binary tray saat start; `cmd/server` yang dijalankan langsung memakai environment proses.
 
 | Variable | Default | Keterangan |
 | --- | --- | --- |
@@ -214,5 +224,5 @@ Tes memakai fake repository/service dan `httptest`, tidak butuh PostgreSQL: hand
 - Satu kegagalan langsung membuka incident dan mengirim alert; belum ada threshold kegagalan berurutan.
 - Pengiriman Telegram/email ke layanan nyata belum diverifikasi dengan kredensial asli.
 - OS metrics hanya untuk mesin lokal (bukan remote/multi-server), tanpa histori/persistensi.
-- Mode tray belum mencegah dua instance berjalan bersamaan (instance kedua gagal bind port dan keluar; cek log tray). Toast hanya untuk incident terbuka yang baru terdeteksi selama tray berjalan.
+- Mode tray memakai named mutex `Local\GomonTray`; instance kedua keluar dan menampilkan toast. Toast hanya untuk incident terbuka yang baru terdeteksi selama tray berjalan.
 - Overlay teks taskbar hanya untuk taskbar horizontal utama (`Shell_TrayWnd`); taskbar vertikal, taskbar monitor sekunder, dan aplikasi fullscreen eksklusif tidak ditangani.

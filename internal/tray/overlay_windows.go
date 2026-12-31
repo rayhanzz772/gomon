@@ -192,7 +192,7 @@ func (o *overlayState) init() error {
 	if o.keyBrush == 0 {
 		return fmt.Errorf("CreateSolidBrush gagal")
 	}
-	fontName, _ := windows.UTF16PtrFromString("Inter")
+	fontName, _ := windows.UTF16PtrFromString("Consolas")
 	height := int32(-14)
 	o.font, _, _ = pCreateFontW.Call(
 		uintptr(height), 0, 0, 0, uintptr(600), 0, 0, 0,
